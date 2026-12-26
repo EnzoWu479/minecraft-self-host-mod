@@ -112,13 +112,15 @@ Para adicionar uma versão 26.x, copie a pasta mais próxima, troque os números
 Precisa do [GitHub CLI](https://cli.github.com) com login feito (`gh auth login`), da branch `master` e de tudo commitado.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\release.ps1 0.2.0 -DryRun
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -DryRun
 ```
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\release.ps1 0.2.0
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1
 ```
 
-O primeiro comando só compila e mostra o que seria publicado. O segundo compila neste PC, pergunta, atualiza a versão em `gradle.properties`, cria a tag `v0.2.0`, envia tudo ao GitHub e publica os jars no release. Com `-Draft`, o release fica como rascunho.
+O primeiro comando só compila e mostra o que seria publicado. O segundo compila neste PC, pergunta, atualiza a versão em `gradle.properties`, cria a tag, envia tudo ao GitHub e publica os jars no release.
+
+A versão aumenta sozinha a partir da última tag: `v0.1.0`, `v0.1.1`, `v0.1.2`… Para uma mudança maior, informe a versão: `release.ps1 0.2.0`. Com `-Draft`, o release fica como rascunho.
 
 O script não roda o teste com dois jogos: rode `scripts/e2e.sh` antes para cada versão.

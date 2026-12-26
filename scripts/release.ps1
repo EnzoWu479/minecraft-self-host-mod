@@ -2,15 +2,23 @@
 .SYNOPSIS
 Compila o mod neste PC, cria a tag e publica os jars em um release do GitHub.
 
+.DESCRIPTION
+Sem informar a versão, aumenta o último número da última tag: v0.1.0 vira v0.1.1.
+
 .EXAMPLE
-.\scripts\release.ps1 0.2.0 -DryRun
+.\scripts\release.ps1 -DryRun
 Compila e mostra o que seria publicado, sem mudar nada.
 
 .EXAMPLE
+.\scripts\release.ps1
+Publica a próxima versão.
+
+.EXAMPLE
 .\scripts\release.ps1 0.2.0
+Publica uma versão escolhida, para mudanças maiores.
 #>
 param(
-	[Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$')][string]$Version,
+	[Parameter(Position = 0)][ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$')][string]$Version,
 	# Só compila e mostra o resultado.
 	[switch]$DryRun,
 	# Cria o release como rascunho, visível só para você.
@@ -22,7 +30,6 @@ param(
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $root = Split-Path $PSScriptRoot
-$tag = "v$Version"
 $properties = Join-Path $root 'gradle.properties'
 $libs = Join-Path $root 'build\libs'
 
@@ -54,6 +61,20 @@ function Read-ModInfo([string]$Jar) {
 	}
 }
 
+# The version after the latest tag, or the unfinished one when an earlier run tagged this commit but did not publish it.
+function Get-NextVersion {
+	$pattern = '^v\d+\.\d+\.\d+$'
+	$here = git tag --points-at HEAD --sort=-v:refname | Where-Object { $_ -match $pattern } | Select-Object -First 1
+	if ($here -and -not $DryRun) {
+		if (Test-Native { gh release view $here }) { throw "Nada novo para publicar: o commit atual já é o release $here." }
+		return $here.Substring(1)
+	}
+	$latest = git tag --list 'v*' --sort=-v:refname | Where-Object { $_ -match $pattern } | Select-Object -First 1
+	if (-not $latest) { return '0.1.0' }
+	$number = [version]$latest.Substring(1)
+	return "$($number.Major).$($number.Minor).$($number.Build + 1)"
+}
+
 function Assert-ReadyToPublish {
 	if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw 'Instale o GitHub CLI: https://cli.github.com' }
 	if (-not (Test-Native { gh auth status })) { throw 'Entre no GitHub primeiro: gh auth login' }
@@ -63,7 +84,9 @@ function Assert-ReadyToPublish {
 	if ($branch -ne 'master') { throw "O release sai da master, e você está em '$branch'." }
 	Invoke-Native git @('fetch', '--quiet', '--tags', 'origin')
 	if ([int](git rev-list --count "HEAD..origin/$branch") -gt 0) { throw 'O GitHub tem commits que você não tem. Rode git pull.' }
+}
 
+function Assert-NewRelease {
 	if (Test-Native { gh release view $tag }) { throw "O release $tag já existe." }
 	$script:tagged = Test-Native { git rev-parse --verify --quiet "refs/tags/$tag" }
 	if ($tagged -and (git rev-parse "$tag^{commit}") -ne (git rev-parse HEAD)) {
@@ -78,10 +101,17 @@ $keepVersion = $false
 try {
 	$branch = ''
 	$tagged = $false
-	if (-not $DryRun) { Assert-ReadyToPublish }
+	if ($DryRun) {
+		if (-not (Test-Native { git fetch --quiet --tags origin })) { Write-Warning 'Sem acesso ao GitHub: usando só as tags deste PC.' }
+	} else {
+		Assert-ReadyToPublish
+	}
+	$next = if ($Version) { $Version } else { Get-NextVersion }
+	$tag = "v$next"
+	if (-not $DryRun) { Assert-NewRelease }
 
-	Write-Host "== Compilando $Version" -ForegroundColor Cyan
-	$newProperties = $originalProperties -replace '(?m)^version=[^\r\n]*', "version=$Version"
+	Write-Host "== Compilando $next" -ForegroundColor Cyan
+	$newProperties = $originalProperties -replace '(?m)^version=[^\r\n]*', "version=$next"
 	if ($newProperties -cne $originalProperties) { Write-Text $properties $newProperties }
 	if (Test-Path $libs) { Get-ChildItem $libs -Filter 'selfhost-worlds-*.jar' | Remove-Item }
 	# Java cannot open its internal sockets when the user's temp folder has a shortened name (ABCDEF~1).
@@ -91,7 +121,7 @@ try {
 	Invoke-Native (Join-Path $root 'gradlew.bat') @('build', '--console=plain')
 
 	$modules = @(Get-ChildItem (Join-Path $root 'minecraft') -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'build.gradle') })
-	$jars = @($modules | ForEach-Object { Join-Path $libs "selfhost-worlds-$Version+$($_.Name).jar" })
+	$jars = @($modules | ForEach-Object { Join-Path $libs "selfhost-worlds-$next+$($_.Name).jar" })
 	$missing = @($jars | Where-Object { -not (Test-Path $_) })
 	if ($missing) { throw "Jars que faltaram: $($missing -join ', ')" }
 
@@ -126,15 +156,15 @@ try {
 		Invoke-Native git @('commit', '--quiet', '-m', "chore: release $tag", '--', 'gradle.properties')
 	}
 	$keepVersion = $true
-	if (-not $tagged) { Invoke-Native git @('tag', '-a', $tag, '-m', "Self-Host Worlds $Version") }
+	if (-not $tagged) { Invoke-Native git @('tag', '-a', $tag, '-m', "Self-Host Worlds $next") }
 	# Both or neither, so GitHub never has a tag whose commit is not on the branch.
 	Invoke-Native git @('push', '--atomic', 'origin', $branch, "refs/tags/$tag")
 
 	$notesFile = Join-Path $root 'build\release-notes.md'
 	Write-Text $notesFile $notes
-	$arguments = @('release', 'create', $tag) + $jars + @('--verify-tag', '--title', "Self-Host Worlds $Version", '--notes-file', $notesFile)
+	$arguments = @('release', 'create', $tag) + $jars + @('--verify-tag', '--title', "Self-Host Worlds $next", '--notes-file', $notesFile)
 	if ($Draft) { $arguments += '--draft' }
-	if ($Version.Contains('-')) { $arguments += '--prerelease' }
+	if ($next.Contains('-')) { $arguments += '--prerelease' }
 	Invoke-Native gh $arguments
 	Write-Host "Release $tag publicado." -ForegroundColor Green
 } catch {
