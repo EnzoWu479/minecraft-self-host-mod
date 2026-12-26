@@ -22,6 +22,7 @@ http.createServer(async (req, res) => {
   const id = url.pathname.split('/')[3];
   const json = (value) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(value)); };
 
+  if (url.pathname === '/api/about') return json({ user: { emailAddress: 'teste@example.com' } });
   if (url.pathname.startsWith('/up/files/')) {
     files.get(id).content = body;
     return json(files.get(id).meta);

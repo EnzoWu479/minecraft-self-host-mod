@@ -191,6 +191,46 @@ class WorldSyncTest {
 	}
 
 	@Test
+	void uploadIsRetriedThreeTimes() throws Exception {
+		drive.uploadAttempts = 0;
+		drive.failNextUploads = 3;
+		Lease lease = ana.open();
+		ana.write("v2");
+		ana.save(lease);
+		assertEquals(4, drive.uploadAttempts);
+
+		drive.uploadAttempts = 0;
+		drive.failUploads = true;
+		Lease again = ana.open();
+		ana.write("v3");
+		assertThrows(IOException.class, () -> ana.sync.upload(ana.entry, again, (t, f) -> { }));
+		assertEquals(4, drive.uploadAttempts);
+	}
+
+	@Test
+	void fullDriveIsNotRetried() throws Exception {
+		Lease lease = ana.open();
+		ana.write("v2");
+		drive.uploadAttempts = 0;
+		drive.driveFull = true;
+		assertThrows(IOException.class, () -> ana.sync.upload(ana.entry, lease, (t, f) -> { }));
+		assertEquals(1, drive.uploadAttempts);
+	}
+
+	@Test
+	void lostAnswerIsNotMistakenForSomebodyElsesUpload() throws Exception {
+		Lease lease = ana.open();
+		ana.write("v2");
+		drive.uploadAttempts = 0;
+		drive.loseAnswer = true;
+		ana.save(lease);
+		assertEquals(1, drive.uploadAttempts);
+		assertFalse(ana.entry.dirty);
+		bia.open();
+		assertEquals("v2", bia.read());
+	}
+
+	@Test
 	void keepsCurrentVersionApartFromRecentBackups() throws Exception {
 		for (int i = 0; i < 6; i++) {
 			ana.write("v" + i);

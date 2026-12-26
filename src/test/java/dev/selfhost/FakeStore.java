@@ -23,6 +23,10 @@ final class FakeStore {
 	private int nextId;
 	Instant now = Instant.parse("2026-12-26T12:00:00Z");
 	boolean failUploads;
+	int failNextUploads;
+	boolean loseAnswer;
+	int uploadAttempts;
+	boolean driveFull;
 	boolean movesAllowed = true;
 	String placedAs;
 	boolean failOrganizing;
@@ -69,10 +73,19 @@ final class FakeStore {
 			@Override
 			public RemoteFile upload(String folderId, String name, Path source, Map<String, String> properties, DoubleConsumer progress)
 					throws IOException {
-				if (failUploads) {
+				uploadAttempts++;
+				if (driveFull) {
+					throw new DriveException(403, "full");
+				}
+				if (failUploads || failNextUploads-- > 0) {
 					throw new IOException("offline");
 				}
-				return put(folderId, name, properties, Files.readAllBytes(source));
+				RemoteFile file = put(folderId, name, properties, Files.readAllBytes(source));
+				if (loseAnswer) {
+					loseAnswer = false;
+					throw new IOException("connection lost after sending");
+				}
+				return file;
 			}
 
 			@Override

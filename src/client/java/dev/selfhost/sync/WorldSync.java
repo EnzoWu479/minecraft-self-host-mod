@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,6 +41,7 @@ public final class WorldSync {
 	public static final Duration HEARTBEAT = Duration.ofSeconds(30);
 	static final Duration STALE_AFTER = Duration.ofSeconds(150);
 	private static final int KEPT_DRIVE_BACKUPS = 3;
+	private static final int RETRIES = 3;
 	private static final int KEPT_BACKUPS = 5;
 	private static final Logger LOGGER = LoggerFactory.getLogger("Self-Host Worlds");
 	private static final Comparator<RemoteFile> OLDEST_FIRST =
@@ -188,7 +190,11 @@ public final class WorldSync {
 			progress.update("Criando o backup…", -1);
 			WorldArchive.zip(local.worldDir(entry), archive);
 			backup(entry, archive); // before touching the network, so it exists even when offline
-			upload(entry, lease, archive, progress);
+			String uploadId = UUID.randomUUID().toString();
+			withRetries(progress, () -> {
+				upload(entry, lease, archive, uploadId, progress);
+				return null;
+			});
 		} finally {
 			Files.deleteIfExists(archive);
 		}
@@ -200,11 +206,17 @@ public final class WorldSync {
 		}
 	}
 
-	private void upload(WorldEntry entry, Lease lease, Path archive, Progress progress) throws IOException, InterruptedException {
+	private void upload(WorldEntry entry, Lease lease, Path archive, String uploadId, Progress progress) throws IOException, InterruptedException {
 		progress.update("Conferindo o Drive…", -1);
 		remote.updateProperties(lease.id(), Map.of("state", Lease.SAVING));
 		RemoteFile latest = latest(remote.list(entry.folderId));
 
+		long generation = entry.baseGeneration + 1;
+		if (latest != null && latest.prop("upload").equals(uploadId)) {
+			// The previous attempt did arrive; only its answer was lost.
+			markUploaded(entry, latest, generation);
+			return;
+		}
 		if (!Objects.equals(entry.baseFileId, latest == null ? null : latest.id())) {
 			Path copy = setAside(entry);
 			local.update(entry, () -> {
@@ -215,16 +227,46 @@ public final class WorldSync {
 			throw new ConflictException(copy);
 		}
 
-		long generation = entry.baseGeneration + 1;
 		RemoteFile uploaded = remote.upload(entry.folderId, "mundo-%05d.zip".formatted(generation), archive, Map.of(
-				"shw", "world", "gen", Long.toString(generation), "host", me.name(),
+				"shw", "world", "gen", Long.toString(generation), "host", me.name(), "upload", uploadId,
 				"mc", me.version(), "dv", Integer.toString(me.dataVersion())),
 				f -> progress.update("Enviando o mundo ao Drive…", f));
+		markUploaded(entry, uploaded, generation);
+	}
+
+	private void markUploaded(WorldEntry entry, RemoteFile uploaded, long generation) throws IOException {
 		local.update(entry, () -> {
 			entry.baseFileId = uploaded.id();
 			entry.baseGeneration = generation;
 			entry.dirty = false;
 		});
+	}
+
+	public interface Attempt<T> {
+		T run() throws IOException, InterruptedException;
+	}
+
+	/** Tries again up to three times, waiting longer each time, unless trying again cannot help. */
+	public <T> T withRetries(Progress progress, Attempt<T> work) throws IOException, InterruptedException {
+		for (int retry = 1; ; retry++) {
+			try {
+				return work.run();
+			} catch (IOException e) {
+				if (retry > RETRIES || !mayPass(e)) {
+					throw e;
+				}
+				LOGGER.warn("Attempt failed, retry {} of {}", retry, RETRIES, e);
+				progress.update("Falhou. Tentando de novo (" + retry + " de " + RETRIES + ")…", -1);
+				Thread.sleep(settle.multipliedBy(1L << (retry - 1))); // 4, 8 and 16 seconds in the game
+			}
+		}
+	}
+
+	private static boolean mayPass(IOException e) {
+		if (e instanceof DriveException drive) { // no access, full Drive, expired login...
+			return drive.status() >= 500 || drive.status() == 408 || drive.status() == 429;
+		}
+		return !(e instanceof ConflictException) && !(e instanceof InterruptedIOException);
 	}
 
 	/** Keeps the newest few backups of each world. A failed backup must not stop the upload. */

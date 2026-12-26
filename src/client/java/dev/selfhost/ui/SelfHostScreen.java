@@ -3,6 +3,7 @@ package dev.selfhost.ui;
 import dev.selfhost.HostSession;
 import dev.selfhost.Services;
 import dev.selfhost.drive.DriveClient;
+import dev.selfhost.drive.DriveException;
 import dev.selfhost.sync.InviteCode;
 import dev.selfhost.sync.LanAddresses;
 import dev.selfhost.sync.Lease;
@@ -27,14 +28,19 @@ import net.minecraft.world.level.storage.LevelSummary;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** The mod's main screen: the shared worlds and who is playing on each. */
 public class SelfHostScreen extends Screen {
 	private static final int REFRESH_TICKS = 200;
+	private static final int HEADER = 44;
+	private static final int FOOTER = 32;
 	private static final Map<String, Component> STATUS = new ConcurrentHashMap<>();
 
 	private sealed interface Outcome {
@@ -49,13 +55,18 @@ public class SelfHostScreen extends Screen {
 	private record Unsent(String host) implements Outcome {
 	}
 
+	private record Account(String text, int color, String detail) {
+	}
+
+	private static final Account CHECKING = new Account("Google: verificando…", 0xFFAAAAAA, null);
+	private static volatile Account account = CHECKING;
+	/** Credential whose login needs attention, or null when all is well. */
+	private static volatile String brokenClient;
+
 	private final Screen parent;
 	private final LocalStore store = Services.store();
-	private ChoiceList<WorldEntry> list;
-	private Button play;
-	private Button send;
-	private Button invite;
-	private Button remove;
+	private Button accountButton;
+	private Button refresh;
 	private int ticks;
 	private volatile boolean refreshing;
 
@@ -66,25 +77,21 @@ public class SelfHostScreen extends Screen {
 
 	@Override
 	protected void init() {
-		int left = width / 2 - 154;
-		int top = height - 52;
-		play = button("Jogar", left, top, 100, () -> play(list.selected(), false));
-		send = button("Enviar progresso", left + 104, top, 100, () -> send(list.selected()));
-		invite = button("Convidar", left + 208, top, 100, () -> invite(list.selected()));
-		Button share = button("Compartilhar mundo", left, top + 24, 102, this::share);
-		Button join = button("Usar convite", left + 106, top + 24, 74, this::enterCode);
-		Button account = button("Conta Google", left + 184, top + 24, 72, this::account);
-		remove = button("Remover", left + 260, top + 24, 48, () -> remove(list.selected()));
-		send.setTooltip(Tooltip.create(Component.literal("Envia ao Drive o que ficou só neste PC, por exemplo após uma queda.")));
+		addRenderableWidget(new WorldList(minecraft, width, height - HEADER - FOOTER, HEADER, store.worlds(), this::describe,
+				new WorldList.Actions(w -> play(w, false), this::send, this::invite, this::remove)));
+		accountButton = addRenderableWidget(button("Conta Google", 8, 18, 84, this::account));
 
-		list = new ChoiceList<>(minecraft, width, height - 94, 32, w -> w.name, this::describe, this::updateButtons, w -> play(w, false));
-		addRenderableWidget(list);
-		for (Button b : List.of(play, send, invite, share, join, account, remove)) {
-			addRenderableWidget(b);
-		}
-		addRenderableWidget(button("<", 6, 6, 20, this::onClose));
-		list.setItems(store.worlds());
-		updateButtons();
+		// "Voltar" sits exactly in the center, with the same width on both sides.
+		int side = Math.clamp((width - 90) / 2, 130, 152);
+		int back = Math.min(72, width - 16 - 2 * side);
+		int left = width / 2 - back / 2 - 4 - side;
+		int right = width / 2 - back / 2 + back + 4;
+		int join = (side - 4) * 70 / 126;
+		int y = height - 26;
+		addRenderableWidget(button("Compartilhar mundo", left, y, side, this::share));
+		addRenderableWidget(button("Voltar", left + side + 4, y, back, this::onClose));
+		addRenderableWidget(button("Usar convite", right, y, join, this::enterCode));
+		refresh = addRenderableWidget(button("Atualizar", right + join + 4, y, side - 4 - join, this::refresh));
 		ticks = 0;
 	}
 
@@ -92,17 +99,15 @@ public class SelfHostScreen extends Screen {
 		return Button.builder(Component.literal(text), b -> action.run()).bounds(x, y, width, 20).build();
 	}
 
-	private void updateButtons() {
-		WorldEntry selected = list == null ? null : list.selected();
-		play.active = selected != null;
-		send.active = selected != null && selected.dirty;
-		invite.active = selected != null;
-		remove.active = selected != null;
-	}
-
 	private Component describe(WorldEntry entry) {
 		Component status = STATUS.getOrDefault(entry.folderId, Component.literal("Verificando…"));
 		return entry.dirty ? Component.literal("Progresso não enviado · ").withStyle(ChatFormatting.GOLD).append(status) : status;
+	}
+
+	private void refresh() {
+		STATUS.clear();
+		account = CHECKING;
+		ticks = 0;
 	}
 
 	@Override
@@ -111,6 +116,7 @@ public class SelfHostScreen extends Screen {
 			refreshing = true;
 			Thread.ofPlatform().daemon().name("SelfHost status").start(() -> {
 				try {
+					checkAccount();
 					for (WorldEntry entry : store.worlds()) {
 						STATUS.put(entry.folderId, status(entry));
 					}
@@ -121,6 +127,44 @@ public class SelfHostScreen extends Screen {
 				}
 			});
 		}
+		refresh.active = !refreshing;
+		String detail = account.detail();
+		accountButton.setTooltip(detail == null ? null : Tooltip.create(Component.literal(detail)));
+	}
+
+	/** Every credential in use, id to secret: this player's own first, then those that came with invites. */
+	private Map<String, String> credentials() {
+		Map<String, String> all = new LinkedHashMap<>();
+		if (!store.ownClientId().isEmpty()) {
+			all.put(store.ownClientId(), store.ownClientSecret());
+		}
+		store.worlds().forEach(w -> all.putIfAbsent(w.clientId, w.clientSecret));
+		return all;
+	}
+
+	private void checkAccount() throws InterruptedException {
+		Set<String> emails = new LinkedHashSet<>();
+		for (Map.Entry<String, String> credential : credentials().entrySet()) {
+			String id = credential.getKey();
+			if (store.refreshToken(id) == null) {
+				brokenClient = id;
+				account = new Account("Google: desconectado", 0xFFFF5555, "Clique para entrar com sua conta Google.");
+				return;
+			}
+			try {
+				emails.add(Services.drive(id, credential.getValue()).email());
+			} catch (IOException | RuntimeException e) {
+				Services.LOGGER.warn("Could not check the Google account", e);
+				boolean expired = e instanceof DriveException drive && drive.status() == 401;
+				brokenClient = expired ? id : null;
+				account = expired ? new Account("Google: login expirado", 0xFFFF5555, "Clique para entrar de novo.")
+						: new Account("Google: sem conexão", 0xFFFFAA00, "Não consegui falar com o Google agora.");
+				return;
+			}
+		}
+		brokenClient = null;
+		account = emails.isEmpty() ? new Account("Google: desconectado", 0xFFFF5555, "Clique para entrar com sua conta Google.")
+				: new Account("Google: conectado", 0xFF55FF55, String.join("\n", emails));
 	}
 
 	private static Component status(WorldEntry entry) throws InterruptedException {
@@ -260,8 +304,8 @@ public class SelfHostScreen extends Screen {
 	private static void uploadNow(WorldEntry entry, Progress progress) throws IOException, InterruptedException {
 		WorldSync sync = Services.sync(entry);
 		progress.update("Reservando o mundo…", -1);
-		WorldSync.Status status = sync.inspect(entry);
-		Lease lease = status.availability() == WorldSync.Availability.FREE ? sync.acquire(entry) : null;
+		Lease lease = sync.withRetries(progress, () ->
+				sync.inspect(entry).availability() == WorldSync.Availability.FREE ? sync.acquire(entry) : null);
 		if (lease == null) {
 			throw new IOException("Outra pessoa está com o mundo aberto ou tem progresso não enviado. Tente de novo depois.");
 		}
@@ -360,13 +404,15 @@ public class SelfHostScreen extends Screen {
 		}));
 	}
 
-	/** Signs in again, with the selected world's credential when there is one. */
+	/** Signs in again: with the credential that has a problem, else with this player's own, else with a friend's. */
 	private void account() {
-		WorldEntry selected = list.selected();
-		if (selected != null && !selected.clientId.equals(store.ownClientId())) {
-			login(selected.clientId, selected.clientSecret, () -> minecraft.gui.setScreen(this));
-		} else {
+		Map<String, String> credentials = credentials();
+		String id = brokenClient != null && credentials.containsKey(brokenClient) ? brokenClient
+				: credentials.keySet().stream().findFirst().orElse("");
+		if (id.equals(store.ownClientId())) {
 			credentials(() -> minecraft.gui.setScreen(this));
+		} else {
+			login(id, credentials.get(id), () -> minecraft.gui.setScreen(this));
 		}
 	}
 
@@ -399,7 +445,10 @@ public class SelfHostScreen extends Screen {
 			progress.update("Entre com sua conta Google no navegador…", -1);
 			Services.login(clientId, clientSecret);
 			return null;
-		}, done -> next.run());
+		}, done -> {
+			refresh();
+			next.run();
+		});
 	}
 
 	private void remove(WorldEntry entry) {
@@ -422,7 +471,8 @@ public class SelfHostScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		super.extractRenderState(graphics);
-		graphics.centeredText(font, title, width / 2, 12, 0xFFFFFFFF);
+		graphics.centeredText(font, title, width / 2, 24, 0xFFFFFFFF);
+		graphics.text(font, account.text(), 8, 6, account.color());
 		if (store.worlds().isEmpty()) {
 			graphics.centeredText(font, "Compartilhe um mundo seu ou use o convite de um amigo.", width / 2, height / 2 - 20, 0xFFAAAAAA);
 		}

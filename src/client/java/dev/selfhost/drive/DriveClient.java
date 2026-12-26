@@ -74,6 +74,11 @@ public final class DriveClient implements RemoteStore {
 		return json(request(api + "/files?fields=id").POST(body(meta))).get("id").getAsString();
 	}
 
+	/** E-mail of the signed-in account. */
+	public String email() throws IOException, InterruptedException {
+		return json(request(api + "/about?fields=user(emailAddress)").GET()).getAsJsonObject("user").get("emailAddress").getAsString();
+	}
+
 	/** The private folder that holds every world this account shares, created on first use. */
 	public String mainFolder() throws IOException, InterruptedException {
 		JsonArray found = json(request(api + "/files?" + GoogleAuth.form(Map.of(

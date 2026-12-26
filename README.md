@@ -30,6 +30,8 @@ O Google vai avisar que o app não foi verificado. É esperado, porque a credenc
 
 ## Compartilhar e convidar
 
+O canto superior esquerdo mostra se o Google está conectado; passe o mouse em **Conta Google** para ver o e-mail. Cada mundo da lista tem seus próprios botões.
+
 1. **Compartilhar mundo**: escolha um mundo do Um jogador. O original não é alterado; o mod usa uma cópia.
 2. **Convidar**: o código é copiado sozinho. Mande ao amigo, digite o e-mail Google dele e clique em **Liberar acesso**.
 3. O amigo clica em **Usar convite**, cola o código e entra com essa conta Google.
@@ -51,7 +53,7 @@ Para descobrir qual pasta é de qual mundo, abra o `manifest.json` dela.
 
 ## Se algo der errado
 
-- **Queda de luz, internet ou jogo:** o progresso continua no PC de quem hospedava. Ao abrir o mod de novo, use **Enviar progresso** ou **Jogar**. Enquanto isso, os amigos veem um aviso antes de abrir uma versão antiga.
+- **Queda de luz, internet ou jogo:** o progresso continua no PC de quem hospedava. O mod tenta enviar de novo 3 vezes; se não der, ao abrir o mod use **Enviar progresso** ou **Jogar**. Enquanto isso, os amigos veem um aviso antes de abrir uma versão antiga.
 - **Duas pessoas com progresso diferente:** nada é sobrescrito. Vale a versão que já está no Drive, e a outra vai para o Um jogador com o nome `<mundo> (não enviado)`.
 - **Voltar no tempo:** ao fechar o mundo, quem hospedou ganha um backup em `backups/selfhost/<mundo>`, dentro da pasta do jogo. Ficam os 5 mais novos. O Drive também guarda versões anteriores em `backup/`. Para voltar a uma delas pelo Drive, com ninguém jogando, apague o zip atual e mova o do backup para o lugar dele.
 - **Abrir um backup:** crie uma pasta nova dentro de `saves` e extraia o zip nela. O mundo aparece no Um jogador.

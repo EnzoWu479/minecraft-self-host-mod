@@ -1,10 +1,14 @@
 package dev.selfhost.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.selfhost.ui.SelfHostScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -49,6 +53,8 @@ public class TwoPlayersTest implements FabricClientGameTest {
 		untilButton("Voltar");
 		game.takeScreenshot("4-invite");
 		game.clickScreenButton("Voltar");
+		game.waitTicks(30);
+		game.takeScreenshot("4b-list");
 
 		play();
 		until("hosting", mc -> mc.getSingleplayerServer() != null && mc.getSingleplayerServer().isPublished());
@@ -83,7 +89,7 @@ public class TwoPlayersTest implements FabricClientGameTest {
 		game.clickScreenButton("Self-Host Worlds");
 		game.waitTicks(60);
 		game.takeScreenshot("1-ana-playing");
-		game.clickScreenButton("Jogar");
+		clickWorldButton("Jogar");
 		until("joined Ana", mc -> mc.player != null && mc.getSingleplayerServer() == null);
 		until("emeralds", mc -> count(mc, Items.EMERALD) == 3);
 		check(count(Items.DIAMOND) == 0, "Bia does not get Ana's items");
@@ -108,7 +114,37 @@ public class TwoPlayersTest implements FabricClientGameTest {
 
 	private void play() {
 		game.waitTicks(5);
-		game.clickScreenButton("Jogar");
+		clickWorldButton("Jogar");
+	}
+
+	/** Clicks with the mouse, because the framework only finds buttons outside lists. */
+	private void clickWorldButton(String text) {
+		double[] target = game.computeOnClient(mc -> {
+			AbstractWidget button = findButton(mc.gui.screen(), text);
+			check(button != null && button.active, "button " + text + " is available");
+			int scale = mc.getWindow().getGuiScale();
+			return new double[]{(button.getX() + button.getWidth() / 2.0) * scale, (button.getY() + button.getHeight() / 2.0) * scale};
+		});
+		game.getInput().setCursorPos(target[0], target[1]);
+		game.waitTick();
+		game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		game.waitTick();
+		check(!game.computeOnClient(mc -> mc.gui.screen() instanceof SelfHostScreen), text + " reacts to the click");
+	}
+
+	private static AbstractWidget findButton(ContainerEventHandler parent, String text) {
+		for (GuiEventListener child : parent.children()) {
+			if (child instanceof AbstractWidget widget && widget.getMessage().getString().equals(text)) {
+				return widget;
+			}
+			if (child instanceof ContainerEventHandler container) {
+				AbstractWidget found = findButton(container, text);
+				if (found != null) {
+					return found;
+				}
+			}
+		}
+		return null;
 	}
 
 	private void leave() {
