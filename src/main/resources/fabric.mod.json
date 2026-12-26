@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"id": "selfhostworlds",
+	"version": "${version}",
+	"name": "Self-Host Worlds",
+	"description": "Shared worlds stored in Google Drive: join whoever is playing, or host it yourself over Radmin VPN.",
+	"authors": ["Self-Host Worlds"],
+	"environment": "client",
+	"entrypoints": { "client": ["dev.selfhost.SelfHostClient"] },
+	"mixins": [{ "config": "selfhostworlds.client.mixins.json", "environment": "client" }],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

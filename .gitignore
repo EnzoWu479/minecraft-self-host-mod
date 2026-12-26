@@ -1,0 +1,43 @@
+# Gradle e compilação
+.gradle/
+build/
+out/
+bin/
+classes/
+
+# Pasta de execução do Minecraft em desenvolvimento
+run/
+logs/
+
+# Segredos: credencial e logins do Google
+.env
+.env.*
+!.env.example
+.selfhost-worlds/
+config.json
+client_secret*.json
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+*.launch
+
+# Configuração local do Claude Code
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Falhas do Java
+hs_err_*.log
+replay_*.log
+*.hprof
+*.jfr

@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "dev.selfhost.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["IntegratedServerMixin", "MinecraftMixin", "PlayerListMixin", "ServerLoginMixin"],
+	"injectors": { "defaultRequire": 1 }
+}
