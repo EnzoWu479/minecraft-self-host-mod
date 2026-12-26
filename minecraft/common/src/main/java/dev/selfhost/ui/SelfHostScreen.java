@@ -86,17 +86,17 @@ public class SelfHostScreen extends ModScreen {
 				new WorldList.Actions(w -> play(w, false, false), this::send, this::invite, this::remove)));
 		accountButton = addRenderableWidget(button("Conta Google", 8, 18, 84, this::account));
 
-		// "Voltar" sits exactly in the center, with the same width on both sides.
-		int side = Math.clamp((width - 90) / 2, 130, 152);
-		int back = Math.min(72, width - 16 - 2 * side);
-		int left = width / 2 - back / 2 - 4 - side;
-		int right = width / 2 - back / 2 + back + 4;
-		int join = (side - 4) * 70 / 126;
+		int row = Math.min(width - 16, 384);
+		int share = row * 128 / 304;
+		int join = row * 70 / 304;
+		int update = row * 54 / 304;
+		int x = (width - row) / 2;
 		int y = height - 26;
-		addRenderableWidget(button("Compartilhar mundo", left, y, side, this::share));
-		addRenderableWidget(button("Voltar", left + side + 4, y, back, this::onClose));
-		addRenderableWidget(button("Usar convite", right, y, join, this::enterCode));
-		refresh = addRenderableWidget(button("Atualizar", right + join + 4, y, side - 4 - join, this::refresh));
+		addRenderableWidget(button("Compartilhar mundo", x, y, share, this::share));
+		addRenderableWidget(button("Usar convite", x += share + 4, y, join, this::enterCode));
+		refresh = addRenderableWidget(button("Atualizar", x += join + 4, y, update, this::refresh));
+		x += update + 4;
+		addRenderableWidget(button("Voltar", x, y, (width + row) / 2 - x, this::onClose));
 		ticks = 0;
 	}
 
