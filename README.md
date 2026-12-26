@@ -1,6 +1,6 @@
 # Self-Host Worlds
 
-Mod Fabric para **Minecraft 26.4.1** que adiciona o botão **Self-Host Worlds** ao menu inicial.
+Mod Fabric para **Minecraft 1.21.1, 26.2, 26.4 e 26.4.1** que adiciona o botão **Self-Host Worlds** ao menu inicial.
 
 O mundo fica guardado no Google Drive. Ao clicar em **Jogar**:
 
@@ -12,8 +12,15 @@ Quando quem hospeda sai, o mundo é enviado ao Drive e os outros são desconecta
 
 ## Instalar (todo mundo)
 
-1. Minecraft 26.4.1 com Fabric Loader 0.20.1 ou mais novo.
-2. Na pasta `mods`: [Fabric API](https://modrinth.com/mod/fabric-api) e `selfhost-worlds-0.1.0.jar`.
+1. Minecraft com Fabric Loader 0.20.1 ou mais novo. **O grupo inteiro precisa usar a mesma versão do jogo.**
+2. Na pasta `mods`: a [Fabric API](https://modrinth.com/mod/fabric-api) da sua versão e o jar correspondente:
+
+   | Minecraft | Arquivo |
+   |---|---|
+   | 26.4 e 26.4.1 | `selfhost-worlds-0.1.0+26.4.jar` |
+   | 26.2 | `selfhost-worlds-0.1.0+26.2.jar` |
+   | 1.21.1 | `selfhost-worlds-0.1.0+1.21.1.jar` |
+
 3. Radmin VPN ligado, com todos na mesma rede.
 4. Se o Firewall do Windows perguntar sobre o Java, permita em redes privadas **e públicas**.
 
@@ -58,6 +65,12 @@ Para descobrir qual pasta é de qual mundo, abra o `manifest.json` dela.
 - **Voltar no tempo:** ao fechar o mundo, quem hospedou ganha um backup em `backups/selfhost/<mundo>`, dentro da pasta do jogo. Ficam os 5 mais novos. O Drive também guarda versões anteriores em `backup/`. Para voltar a uma delas pelo Drive, com ninguém jogando, apague o zip atual e mova o do backup para o lugar dele.
 - **Abrir um backup:** crie uma pasta nova dentro de `saves` e extraia o zip nela. O mundo aparece no Um jogador.
 
+## Trocar de versão do Minecraft
+
+- Abrir um mundo em uma versão mais nova o converte, e quem ficou na antiga não entra mais. O mod avisa antes. A versão anterior continua em `backup/`.
+- Uma versão mais antiga não abre um mundo já convertido.
+- Se sobrou progresso não enviado, use **Enviar progresso** na mesma versão em que você estava jogando.
+
 ## Segurança
 
 - O servidor abre **sem verificação de conta**: qualquer pessoa na mesma rede do Radmin ou na sua rede local pode entrar com o nome de outra. Use uma rede do Radmin com senha, só com amigos.
@@ -71,10 +84,41 @@ A skin de quem tem conta original aparece para todos. Contas não originais fica
 
 ## Desenvolver
 
-Precisa do Java 25.
+Precisa do Java 25. O Java 21 também é necessário para testar a versão 1.21.1.
 
 ```powershell
-.\gradlew build          # gera build/libs/selfhost-worlds-0.1.0.jar e roda os testes
+.\gradlew build                 # testes e um jar por versão em build/libs
 ```
 
-`scripts/e2e.sh` (Git Bash e Node.js) abre dois Minecrafts de verdade contra um Drive falso e testa o ciclo completo.
+```powershell
+.\gradlew :mc-1.21.1:build      # só uma versão
+```
+
+| Pasta | Conteúdo |
+|---|---|
+| `core/` | Drive, trava do mundo, backups e envio. Não usa nada do Minecraft |
+| `minecraft/common/` | Telas e o fluxo de jogar e hospedar, iguais em todas as versões |
+| `minecraft/modern/` | O que é igual em todas as 26.x |
+| `minecraft/<versão>/` | O que muda: pacote `dev.selfhost.mc` (desenho, listas, funções do jogo) e mixins |
+
+O código comum nunca chama direto algo que muda entre versões: usa `Game`, `Canvas`, `ModScreen`, `ButtonRow` e `ChoiceRow`.
+
+Para adicionar uma versão 26.x, copie a pasta mais próxima, troque os números no `build.gradle` dela, inclua a versão em `settings.gradle` e corrija o que o compilador apontar. Depois rode o teste, porque erros nos mixins só aparecem com o jogo aberto.
+
+`scripts/e2e.sh <versão>` (Git Bash e Node.js) abre dois Minecrafts de verdade contra um Drive falso e testa o ciclo completo. Para a 26.4.1: `scripts/e2e.sh 26.4 18080 -Pmc264=26.4.1`.
+
+### Publicar uma versão
+
+Precisa do [GitHub CLI](https://cli.github.com) com login feito (`gh auth login`), da branch `master` e de tudo commitado.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1 0.2.0 -DryRun
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1 0.2.0
+```
+
+O primeiro comando só compila e mostra o que seria publicado. O segundo compila neste PC, pergunta, atualiza a versão em `gradle.properties`, cria a tag `v0.2.0`, envia tudo ao GitHub e publica os jars no release. Com `-Draft`, o release fica como rascunho.
+
+O script não roda o teste com dois jogos: rode `scripts/e2e.sh` antes para cada versão.
