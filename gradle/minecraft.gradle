@@ -1,0 +1,36 @@
+// Shared by every module in minecraft/. Each one sets ext.mod = [minecraft, range, java, sources] before applying this.
+def mod = project.ext.mod
+def root = rootProject.projectDir
+
+version = "${project.version}+${project.name.substring(3)}"
+base { archivesName = 'selfhost-worlds' }
+
+repositories { mavenCentral() }
+
+sourceSets.main {
+	java.srcDirs = [file("src/main/java"), "$root/core/src/main/java", "$root/minecraft/common/src/main/java"] +
+			mod.sources.collect { "$root/minecraft/$it/src/main/java" }
+	resources.srcDirs = ["$root/minecraft/common/src/main/resources"]
+}
+
+processResources {
+	def values = [version: project.version.toString(), minecraft: mod.range, java: mod.java]
+	inputs.properties values
+	filesMatching(["fabric.mod.json", "*.mixins.json"]) { expand values }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = mod.java
+	options.encoding = 'UTF-8'
+}
+
+// Two games at once for the end-to-end test; see scripts/e2e.sh.
+ext.configurePlayer = { run, String role ->
+	def dir = "$root/build/e2e/${project.name.substring(3)}"
+	run.runDir = projectDir.toPath().relativize(file("$dir/$role").toPath()).toString()
+	// Bia plays as jeb_, a public Mojang account, so that the skin lookup finds something.
+	run.programArgs "--username", role == "ana" ? "Ana" : "jeb_",
+			"--uuid", role == "ana" ? "0a0a0a0a0a0a4a0a8a0a0a0a0a0a0a0a" : "853c80ef3c3749fdaa49938b674adae6"
+	run.vmArgs "-Xmx2G", "-Dselfhost.role=$role", "-Dselfhost.fakeDrive=http://127.0.0.1:${findProperty("drivePort") ?: 18080}",
+			"-Dselfhost.dir=$dir/$role-home", "-Djava.io.tmpdir=$dir/$role-tmp"
+}

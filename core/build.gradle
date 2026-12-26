@@ -1,0 +1,23 @@
+// Everything that does not touch Minecraft. The game modules compile these sources into their own jar.
+plugins { id 'java' }
+
+repositories { mavenCentral() }
+
+dependencies {
+	// Minecraft brings both; these are the oldest versions among the supported games.
+	compileOnly "com.google.code.gson:gson:2.10.1"
+	compileOnly "org.slf4j:slf4j-api:2.0.9"
+
+	testImplementation "com.google.code.gson:gson:2.10.1"
+	testImplementation "org.slf4j:slf4j-api:2.0.9"
+	testImplementation platform("org.junit:junit-bom:5.13.4")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 21 // Minecraft 1.21.1 runs on Java 21
+	options.encoding = 'UTF-8'
+}
+
+test { useJUnitPlatform() }

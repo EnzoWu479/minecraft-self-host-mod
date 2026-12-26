@@ -1,0 +1,38 @@
+// Obfuscated and on Java 21, unlike 26.x, and without Fabric's client test framework.
+plugins { id 'net.fabricmc.fabric-loom-remap' }
+
+ext.mod = [minecraft: "1.21.1", range: "1.21.1", java: 21, sources: []]
+apply from: "$rootDir/gradle/minecraft.gradle"
+
+sourceSets {
+	gametest {
+		java.srcDirs = ["$rootDir/minecraft/common/src/gametest/java", "src/gametest/java"]
+		resources.srcDirs = ["src/gametest/resources"]
+		compileClasspath += main.output + main.compileClasspath
+		runtimeClasspath += main.output + main.runtimeClasspath
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:1.21.1"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:0.116.19+1.21.1"
+}
+
+["ana", "bia"].each { role ->
+	loom.runs.create(role) {
+		client()
+		source sourceSets.gametest
+		configurePlayer(it, role)
+	}
+}
+
+// The game itself must run on the Java version that its players have.
+["runAna", "runBia"].each { name ->
+	tasks.named(name) {
+		javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+	}
+}
+
+tasks.named("remapJar") { destinationDirectory = file("$rootDir/build/libs") }

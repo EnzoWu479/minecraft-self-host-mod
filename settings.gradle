@@ -7,7 +7,17 @@ pluginManagement {
 		mavenCentral()
 		gradlePluginPortal()
 	}
+	plugins {
+		// Same Loom, two flavors: games up to 1.21.11 are obfuscated and need remapping.
+		id 'net.fabricmc.fabric-loom' version "${loom_version}"
+		id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	}
 }
 
-// Should match your modid
 rootProject.name = 'selfhost-worlds'
+
+include 'core'
+["26.4", "26.2", "1.21.1"].each { version ->
+	include "mc-$version"
+	project(":mc-$version").projectDir = file("minecraft/$version")
+}

@@ -1,0 +1,7 @@
+plugins { id 'net.fabricmc.fabric-loom' }
+
+// -Pmc264=26.4.1 builds and tests against the patch release; the jar is the same for both.
+def patch = findProperty("mc264") ?: "26.4"
+ext.mod = [minecraft: patch, range: ">=26.4 <26.5", java: 25, sources: ["modern"],
+		fabricApi: patch == "26.4" ? "0.169.4+26.4" : "0.170.1+26.4.1"]
+apply from: "$rootDir/gradle/modern.gradle"
