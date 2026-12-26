@@ -119,8 +119,26 @@ powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -DryRun
 powershell -ExecutionPolicy Bypass -File scripts\release.ps1
 ```
 
-O primeiro comando só compila e mostra o que seria publicado. O segundo compila neste PC, pergunta, atualiza a versão em `gradle.properties`, cria a tag, envia tudo ao GitHub e publica os jars no release.
+O primeiro comando só compila e mostra o que seria publicado. O segundo compila neste PC, pergunta, atualiza a versão em `gradle.properties`, cria a tag, envia tudo ao GitHub e publica os jars no release. No fim, ele inicia o workflow `pages.yml`, que compila a landing page e a publica no GitHub Pages.
 
-A versão aumenta sozinha a partir da última tag: `v0.1.0`, `v0.1.1`, `v0.1.2`… Para uma mudança maior, informe a versão: `release.ps1 0.2.0`. Com `-Draft`, o release fica como rascunho.
+A versão aumenta sozinha a partir da última tag: `v0.1.0`, `v0.1.1`, `v0.1.2`… Para uma mudança maior, informe a versão: `release.ps1 0.2.0`. Com `-Draft`, o release fica como rascunho e a landing page não é publicada.
 
 O script não roda o teste com dois jogos: rode `scripts/e2e.sh` antes para cada versão.
+
+### Landing page
+
+O site fica em `landing-page/` (Next.js estático, precisa do Node.js e do pnpm).
+
+```powershell
+pnpm --dir landing-page install
+```
+
+```powershell
+pnpm --dir landing-page dev
+```
+
+Antes da primeira publicação, escolha **GitHub Actions** em **Settings > Pages > Source** no GitHub. Para publicar só a página, sem um release:
+
+```powershell
+gh workflow run pages.yml
+```

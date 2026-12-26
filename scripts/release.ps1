@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-Compila o mod neste PC, cria a tag e publica os jars em um release do GitHub.
+Compila o mod neste PC, cria a tag, publica os jars em um release do GitHub e atualiza a landing page.
 
 .DESCRIPTION
 Sem informar a versão, aumenta o último número da última tag: v0.1.0 vira v0.1.1.
@@ -167,6 +167,15 @@ try {
 	if ($next.Contains('-')) { $arguments += '--prerelease' }
 	Invoke-Native gh $arguments
 	Write-Host "Release $tag publicado." -ForegroundColor Green
+
+	# The release is already out, so a problem with the page is only a warning.
+	if ($Draft) {
+		Write-Host 'Rascunho: a landing page não foi publicada.' -ForegroundColor Yellow
+	} elseif (Test-Native { gh workflow run pages.yml --ref $branch }) {
+		Write-Host 'Landing page sendo publicada. Acompanhe com: gh run list --workflow pages.yml' -ForegroundColor Green
+	} else {
+		Write-Warning "A landing page não foi publicada. Tente de novo com: gh workflow run pages.yml --ref $branch"
+	}
 } catch {
 	Write-Host "`nERRO: $($_.Exception.Message)" -ForegroundColor Red
 	if ($keepVersion) { Write-Host 'Depois de resolver, rode o mesmo comando de novo: ele continua de onde parou.' }
