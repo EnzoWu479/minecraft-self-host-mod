@@ -191,6 +191,6 @@ class DriveClientTest {
 				}
 			});
 		}));
-		assertTrue(error.getMessage().contains("recusado"));
+		assertEquals("selfhostworlds.login.denied", error.getMessage());
 	}
 }

@@ -160,7 +160,7 @@ class WorldSyncTest {
 		bia.save(lease);
 
 		assertThrows(WorldSync.ConflictException.class, () -> ana.sync.upload(ana.entry, old, (t, f) -> { }));
-		assertEquals("ana", Files.readString(ana.saves.resolve("Vila (não enviado)/level.dat")));
+		assertEquals("ana", Files.readString(ana.saves.resolve(Lang.get("selfhostworlds.sync.unsent_copy", "Vila")).resolve("level.dat")));
 		ana.open();
 		assertEquals("bia", ana.read());
 	}
@@ -174,7 +174,7 @@ class WorldSyncTest {
 		ana.sync.acquire(ana.entry);
 		assertNotNull(ana.sync.prepare(ana.entry, (t, f) -> { }));
 		assertEquals("bia", ana.read());
-		assertEquals("ana", Files.readString(ana.saves.resolve("Vila (não enviado)/level.dat")));
+		assertEquals("ana", Files.readString(ana.saves.resolve(Lang.get("selfhostworlds.sync.unsent_copy", "Vila")).resolve("level.dat")));
 	}
 
 	@Test

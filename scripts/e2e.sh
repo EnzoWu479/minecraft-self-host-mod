@@ -16,6 +16,7 @@ echo "{\"deviceId\":\"bia-pc\",$account,\"worlds\":[{\"folderId\":\"folder-e2e-0
 # Skips the first-start screens; Fabric's own test framework overrides these where it exists.
 printf '%s\n' onboardAccessibility:false skipMultiplayerWarning:true pauseOnLostFocus:false tutorialStep:none \
   | tee "$dir"/ana/options.txt > "$dir"/bia/options.txt
+echo lang:pt_br >> "$dir"/ana/options.txt # one player per language
 
 node scripts/fake-drive.mjs "$port" & drive=$!
 trap 'kill $drive' EXIT

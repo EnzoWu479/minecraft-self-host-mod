@@ -16,6 +16,11 @@ sourceSets.main {
 processResources {
 	def values = [version: project.version.toString(), minecraft: mod.range, java: mod.java]
 	inputs.properties values
+	// Minecraft would show English to players using Portuguese from Portugal.
+	from("$root/minecraft/common/src/main/resources/assets/selfhostworlds/lang/pt_br.json") {
+		into "assets/selfhostworlds/lang"
+		rename { "pt_pt.json" }
+	}
 	filesMatching(["fabric.mod.json", "*.mixins.json"]) { expand values }
 }
 

@@ -43,13 +43,14 @@ class WorldList extends ContainerObjectSelectionList<WorldList.Row> {
 
 		Row(WorldEntry world, Actions actions) {
 			this.world = world;
-			this.send = button("Enviar progresso", actions.send());
-			this.send.setTooltip(Tooltip.create(Component.literal("Envia ao Drive o que ficou só neste PC, por exemplo após uma queda.")));
-			this.buttons = List.of(button("Jogar", actions.play()), send, button("Convidar", actions.invite()), button("Remover", actions.remove()));
+			this.send = button("selfhostworlds.list.send", actions.send());
+			this.send.setTooltip(Tooltip.create(Component.translatable("selfhostworlds.list.send.tooltip")));
+			this.buttons = List.of(button("selfhostworlds.list.play", actions.play()), send,
+					button("selfhostworlds.list.invite", actions.invite()), button("selfhostworlds.list.remove", actions.remove()));
 		}
 
-		private Button button(String text, Consumer<WorldEntry> action) {
-			return Button.builder(Component.literal(text), b -> action.accept(world)).size(20, 20).build();
+		private Button button(String key, Consumer<WorldEntry> action) {
+			return Button.builder(Component.translatable(key), b -> action.accept(world)).size(20, 20).build();
 		}
 
 		@Override

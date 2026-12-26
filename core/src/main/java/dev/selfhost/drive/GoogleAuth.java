@@ -2,6 +2,7 @@ package dev.selfhost.drive;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.selfhost.Lang;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -95,10 +96,10 @@ public class GoogleAuth {
 					"grant_type", "authorization_code"));
 
 			if (!json.has("scope") || !(" " + json.get("scope").getAsString() + " ").contains(" " + SCOPE + " ")) {
-				throw new IOException("O acesso ao Google Drive não foi marcado na tela de permissão. Entre de novo e marque a caixa.");
+				throw new IOException(Lang.get("selfhostworlds.login.scope"));
 			}
 			if (!json.has("refresh_token")) {
-				throw new IOException("O Google não devolveu um login permanente. Tente entrar de novo.");
+				throw new IOException(Lang.get("selfhostworlds.login.not_permanent"));
 			}
 			return json.get("refresh_token").getAsString();
 		}
@@ -121,20 +122,20 @@ public class GoogleAuth {
 					continue;
 				}
 				if (query.containsKey("code")) {
-					reply(socket, "200 OK", "Pronto! Pode fechar esta aba e voltar ao Minecraft.");
+					reply(socket, "200 OK", Lang.get("selfhostworlds.login.done"));
 					return query.get("code");
 				}
-				reply(socket, "200 OK", "Login cancelado. Pode voltar ao Minecraft.");
+				reply(socket, "200 OK", Lang.get("selfhostworlds.login.cancelled"));
 				throw new LoginDeniedException();
 			} catch (LoginDeniedException e) {
-				throw new IOException("O login foi recusado na página do Google.");
+				throw new IOException(Lang.get("selfhostworlds.login.denied"));
 			} catch (SocketTimeoutException ignored) {
 				// Lets the loop notice cancellation and the deadline.
 			} catch (java.net.SocketException ignored) {
 				// The browser dropped a speculative connection.
 			}
 		}
-		throw new IOException("O login demorou demais. Tente de novo.");
+		throw new IOException(Lang.get("selfhostworlds.login.timeout"));
 	}
 
 	private static final class LoginDeniedException extends IOException {
@@ -181,12 +182,12 @@ public class GoogleAuth {
 
 		if (response.statusCode() != 200) {
 			if (response.body().contains("invalid_grant")) {
-				throw new DriveException(401, "Seu login do Google expirou. Clique em \"Conta Google\" e entre de novo.");
+				throw new DriveException(401, Lang.get("selfhostworlds.login.expired"));
 			}
 			if (response.body().contains("invalid_client")) {
-				throw new DriveException(response.statusCode(), "O Google não reconheceu a credencial (ID ou chave secreta do cliente).");
+				throw new DriveException(response.statusCode(), Lang.get("selfhostworlds.login.bad_credential"));
 			}
-			throw new DriveException(response.statusCode(), "Falha no login do Google (erro " + response.statusCode() + ").");
+			throw new DriveException(response.statusCode(), Lang.get("selfhostworlds.login.failed", response.statusCode()));
 		}
 		return JsonParser.parseString(response.body()).getAsJsonObject();
 	}

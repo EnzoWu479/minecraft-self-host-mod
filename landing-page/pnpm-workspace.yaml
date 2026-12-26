@@ -1,0 +1,4 @@
+# Optional build steps of next-intl's dependencies; the prebuilt binaries are enough.
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false

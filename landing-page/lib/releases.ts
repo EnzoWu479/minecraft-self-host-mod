@@ -1,5 +1,6 @@
 export const REPO = "EnzoWu479/minecraft-self-host-mod";
 export const REPO_URL = `https://github.com/${REPO}`;
+export const SITE_URL = "https://enzowu479.github.io/minecraft-self-host-mod";
 
 export type ModFile = { minecraft: string; name: string; url: string; size: number };
 export type Release = { id: number; name: string; tag: string; url: string; date: string; prerelease: boolean; files: ModFile[] };

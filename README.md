@@ -10,6 +10,8 @@ O mundo fica guardado no Google Drive. Ao clicar em **Jogar**:
 
 Quando quem hospeda sai, o mundo é enviado ao Drive e os outros são desconectados. Basta outra pessoa clicar em **Jogar** para continuar.
 
+O mod está em português e inglês e segue o idioma escolhido no Minecraft; nos outros idiomas, aparece em inglês.
+
 ## Instalar (todo mundo)
 
 1. Minecraft com Fabric Loader 0.20.1 ou mais novo. **O grupo inteiro precisa usar a mesma versão do jogo.**
@@ -106,6 +108,11 @@ O código comum nunca chama direto algo que muda entre versões: usa `Game`, `Ca
 Para adicionar uma versão 26.x, copie a pasta mais próxima, troque os números no `build.gradle` dela, inclua a versão em `settings.gradle` e corrija o que o compilador apontar. Depois rode o teste, porque erros nos mixins só aparecem com o jogo aberto.
 
 `scripts/e2e.sh <versão>` (Git Bash e Node.js) abre dois Minecrafts de verdade contra um Drive falso e testa o ciclo completo. Para a 26.4.1: `scripts/e2e.sh 26.4 18080 -Pmc264=26.4.1`.
+
+### Traduções
+
+- **Mod:** `minecraft/common/src/main/resources/assets/selfhostworlds/lang/`, um arquivo por idioma. No código, use `Component.translatable("selfhostworlds.…")` ou `Lang.get("selfhostworlds.…")`. O teste `LangTest` falha se faltar ou sobrar um texto em algum idioma.
+- **Site:** `landing-page/messages/`, com [next-intl](https://next-intl.dev). As páginas ficam em `/pt/` e `/en/`; a raiz abre o idioma do navegador ou o último escolhido.
 
 ### Publicar uma versão
 

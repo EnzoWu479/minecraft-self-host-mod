@@ -63,7 +63,7 @@ public final class Services {
 	public static synchronized DriveClient drive(String clientId, String clientSecret) throws IOException {
 		String token = store.refreshToken(clientId);
 		if (token == null) {
-			throw new IOException("Entre com sua conta Google primeiro (botão \"Conta Google\").");
+			throw new IOException(Lang.get("selfhostworlds.account.required"));
 		}
 		String fake = System.getProperty("selfhost.fakeDrive");
 		if (fake != null && FabricLoader.getInstance().isDevelopmentEnvironment()) {

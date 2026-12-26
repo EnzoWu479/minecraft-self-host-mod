@@ -1,5 +1,6 @@
 package dev.selfhost.test;
 
+import dev.selfhost.Lang;
 import dev.selfhost.mc.Game;
 import dev.selfhost.ui.FormScreen;
 import dev.selfhost.ui.SelfHostScreen;
@@ -47,13 +48,13 @@ final class TwoPlayersTest {
 		click("Self-Host Worlds");
 		game.waitTicks(5);
 		game.screenshot("2-empty");
-		click("Compartilhar mundo");
+		click(Lang.get("selfhostworlds.list.share"));
 		game.waitTicks(5);
 		game.screenshot("3-pick");
-		click("Compartilhar");
+		click(Lang.get("selfhostworlds.pick.share"));
 		until("invite", mc -> Game.screen() instanceof FormScreen);
 		game.screenshot("4-invite");
-		click("Voltar");
+		click(Lang.get("gui.back"));
 		game.waitTicks(30);
 		game.screenshot("4b-list");
 
@@ -89,7 +90,7 @@ final class TwoPlayersTest {
 		click("Self-Host Worlds");
 		game.waitTicks(60);
 		game.screenshot("1-ana-playing");
-		click("Jogar");
+		click(Lang.get("selfhostworlds.list.play"));
 		until("joined Ana", mc -> mc.player != null && mc.getSingleplayerServer() == null);
 		until("emeralds", mc -> count(mc, Items.EMERALD) == 3);
 		check(count(Items.DIAMOND) == 0, "Bia does not get Ana's items");
@@ -114,7 +115,7 @@ final class TwoPlayersTest {
 
 	private void play() {
 		game.waitTicks(5);
-		click("Jogar");
+		click(Lang.get("selfhostworlds.list.play"));
 	}
 
 	/** Clicks with the mouse, so that it also proves the button is where it is drawn and reacts. */

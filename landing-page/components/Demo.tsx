@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useReducer } from "react";
 import { Island, LAST_STAGE } from "./Island";
 
@@ -44,19 +45,7 @@ function reduce(state: State, action: Action): State {
   }
 }
 
-function status({ phase, host }: State): [string, string] {
-  const name = PLAYERS[host]?.name;
-  switch (phase) {
-    case "free":
-      return ["Ninguém jogando", "#ffffff"];
-    case "opening":
-      return [`${name} está abrindo o mundo…`, "#ffff55"];
-    case "online":
-      return [`${name} está jogando`, "#55ff55"];
-    case "saving":
-      return [`${name} está salvando o mundo…`, "#ffff55"];
-  }
-}
+const STATUS_COLOR = { free: "#ffffff", opening: "#ffff55", online: "#55ff55", saving: "#ffff55" };
 
 function Face({ hair, skin, shirt }: { hair: string; skin: string; shirt: string }) {
   return (
@@ -72,6 +61,7 @@ function Face({ hair, skin, shirt }: { hair: string; skin: string; shirt: string
 }
 
 export function Demo() {
+  const t = useTranslations("Demo");
   const [state, dispatch] = useReducer(reduce, START);
   const { phase, host, places, version, stage } = state;
 
@@ -81,11 +71,11 @@ export function Demo() {
     return () => clearTimeout(timer);
   }, [phase, host]);
 
-  const [text, color] = status(state);
+  const hostName = PLAYERS[host]?.name ?? "";
   const position = phase === "free" ? "on-drive" : `player-${host}`;
 
   return (
-    <section className="demo" aria-label="Demonstração do mod">
+    <section className="demo" aria-label={t("label")}>
       <div className="stage">
         <div className="drive">
           <strong>Google Drive</strong>
@@ -98,12 +88,10 @@ export function Demo() {
 
       <div className="players">
         {PLAYERS.map((player, i) => {
-          const isHost = i === host && phase !== "free";
+          const isHost = phase !== "free" && i === host;
           const place = places[i];
           const busy = isHost && phase !== "online";
-          const label = isHost
-            ? { opening: "Abrindo", online: "Hospedando", saving: "Salvando", free: "" }[phase]
-            : { out: "Fora do jogo", waiting: "Esperando", playing: `No jogo de ${PLAYERS[host]?.name}` }[place];
+          const label = isHost ? t(`host.${phase}`) : t(`guest.${place}`, { host: hostName });
           const leaving = place !== "out" && !busy;
           return (
             <div key={player.name} className={`player ${place === "playing" ? "is-in" : ""}`}>
@@ -114,19 +102,19 @@ export function Demo() {
                 type="button"
                 className="mc-button"
                 aria-disabled={busy}
-                aria-label={`${leaving ? "Sair" : "Jogar"} como ${player.name}`}
+                aria-label={t(leaving ? "leaveAs" : "playAs", { name: player.name })}
                 onClick={() => !busy && dispatch({ type: leaving ? "leave" : "play", player: i })}
               >
-                {leaving ? "Sair" : "Jogar"}
+                {t(leaving ? "leave" : "play")}
               </button>
             </div>
           );
         })}
       </div>
-      <p className="status" role="status" style={{ color }}>
-        {text}
+      <p className="status" role="status" style={{ color: STATUS_COLOR[phase] }}>
+        {t(`status.${phase}`, { name: hostName })}
       </p>
-      <p className="hint">Teste aqui: clique em Jogar com um dos amigos, entre com outro e depois saia.</p>
+      <p className="hint">{t("hint")}</p>
     </section>
   );
 }

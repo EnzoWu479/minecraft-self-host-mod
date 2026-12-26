@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -53,7 +54,7 @@ public class FormScreen extends ModScreen {
 		int buttons = Math.min(height - 28, fieldsTop + boxes.length * 38 + 8);
 		confirmButton = addRenderableWidget(Button.builder(Component.literal(confirm), b -> onConfirm.accept(values()))
 				.bounds(left, buttons, 148, 20).build());
-		addRenderableWidget(Button.builder(Component.literal("Voltar"), b -> onClose()).bounds(left + 152, buttons, 148, 20).build());
+		addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, b -> onClose()).bounds(left + 152, buttons, 148, 20).build());
 		setInitialFocus(boxes[0]);
 		refresh();
 	}

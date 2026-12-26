@@ -20,4 +20,7 @@ tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
 }
 
-test { useJUnitPlatform() }
+test {
+	useJUnitPlatform()
+	inputs.dir("$rootDir/minecraft/common/src/main") // LangTest reads the translations and the code that uses them
+}

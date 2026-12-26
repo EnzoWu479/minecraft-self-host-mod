@@ -1,5 +1,7 @@
 package dev.selfhost.sync;
 
+import dev.selfhost.Lang;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -48,7 +50,7 @@ public final class WorldArchive {
 				checkInterrupted();
 				Path file = root.resolve(entry.getName()).normalize();
 				if (!file.startsWith(root)) {
-					throw new IOException("O arquivo do mundo contém um caminho inválido: " + entry.getName());
+					throw new IOException(Lang.get("selfhostworlds.error.zip_path", entry.getName()));
 				}
 				if (entry.isDirectory()) {
 					Files.createDirectories(file);
@@ -61,7 +63,7 @@ public final class WorldArchive {
 			}
 		}
 		if (!isWorld(root)) {
-			throw new IOException("O arquivo baixado do Drive não é um mundo do Minecraft.");
+			throw new IOException(Lang.get("selfhostworlds.error.not_a_world"));
 		}
 	}
 
@@ -145,7 +147,7 @@ public final class WorldArchive {
 
 	private static void checkInterrupted() throws IOException {
 		if (Thread.currentThread().isInterrupted()) {
-			throw new java.io.InterruptedIOException("Cancelado");
+			throw new java.io.InterruptedIOException(Lang.get("selfhostworlds.error.cancelled"));
 		}
 	}
 }

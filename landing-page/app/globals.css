@@ -123,20 +123,29 @@ a {
   background: var(--tex-grass) 0 0 / 64px 64px;
 }
 
-.sky nav {
+.topbar {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   gap: 0.25rem 1.75rem;
   padding-block: 1.25rem;
   font: 1.41rem var(--pixel);
 }
 
-.sky nav a {
+.topbar nav,
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+}
+
+.topbar a {
   color: #14224a;
   text-decoration: none;
 }
 
-.sky nav a:hover {
+.topbar a:hover,
+.languages [aria-current] {
   text-decoration: underline;
 }
 
@@ -523,7 +532,7 @@ ol.steps {
 }
 
 @media (max-width: 560px) {
-  .sky nav { column-gap: 1.1rem; }
+  .topbar nav, .languages { column-gap: 1.1rem; }
   .stage { height: 340px; }
   .drive { top: 170px; width: 210px; }
   .island { width: 160px; }

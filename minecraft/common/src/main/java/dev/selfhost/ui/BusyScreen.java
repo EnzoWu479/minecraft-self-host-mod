@@ -1,5 +1,6 @@
 package dev.selfhost.ui;
 
+import dev.selfhost.Lang;
 import dev.selfhost.Services;
 import dev.selfhost.mc.Canvas;
 import dev.selfhost.mc.Game;
@@ -9,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
@@ -27,7 +29,7 @@ public class BusyScreen<T> extends ModScreen {
 	private final Work<T> work;
 	private final Consumer<T> onDone;
 	private final Runnable onEnd;
-	private volatile State state = new State("Aguarde…", -1);
+	private volatile State state = new State(Lang.get("selfhostworlds.busy.wait"), -1);
 	private volatile boolean finished;
 	private volatile T result;
 	private volatile Exception error;
@@ -50,16 +52,16 @@ public class BusyScreen<T> extends ModScreen {
 	public static void showError(Screen parent, Exception error) {
 		Services.LOGGER.warn("Operation failed", error);
 		String text = error instanceof IOException && error.getMessage() != null && error.getMessage().contains(" ")
-				? error.getMessage() : "Sem conexão com o Google Drive ou erro inesperado (" + error.getClass().getSimpleName() + ").";
+				? error.getMessage() : Lang.get("selfhostworlds.error.unexpected", error.getClass().getSimpleName());
 		Minecraft mc = Minecraft.getInstance();
 		Game.show(new AlertScreen(() -> Game.show(parent), Component.literal("Self-Host Worlds"), Component.literal(text)));
 	}
 
 	@Override
 	protected void init() {
-		addRenderableWidget(Button.builder(Component.literal("Cancelar"), b -> {
+		addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> {
 			b.active = false;
-			state = new State("Cancelando…", -1);
+			state = new State(Lang.get("selfhostworlds.busy.cancelling"), -1);
 			thread.interrupt();
 		}).bounds(width / 2 - 75, height / 2 + 40, 150, 20).build());
 

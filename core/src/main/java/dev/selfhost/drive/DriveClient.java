@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.selfhost.Lang;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -182,7 +183,7 @@ public final class DriveClient implements RemoteStore {
 				.header("X-Upload-Content-Type", "application/zip")
 				.POST(body(metadata(folderId, name, properties))), HttpResponse.BodyHandlers.ofString());
 		URI session = URI.create(start.headers().firstValue("Location")
-				.orElseThrow(() -> new IOException("O Google não iniciou o envio do mundo.")));
+				.orElseThrow(() -> new IOException(Lang.get("selfhostworlds.drive.upload_not_started"))));
 
 		try (RandomAccessFile file = new RandomAccessFile(source.toFile(), "r")) {
 			long offset = 0;
@@ -218,7 +219,7 @@ public final class DriveClient implements RemoteStore {
 					RemoteFile uploaded = parse(JsonParser.parseString(response.body()).getAsJsonObject());
 					if (!uploaded.md5().isEmpty() && !uploaded.md5().equals(md5(source))) {
 						delete(uploaded.id());
-						throw new IOException("O mundo chegou corrompido ao Drive. Tente enviar de novo.");
+						throw new IOException(Lang.get("selfhostworlds.drive.upload_corrupted"));
 					}
 					progress.accept(1);
 					return uploaded;
@@ -229,7 +230,7 @@ public final class DriveClient implements RemoteStore {
 					if (stored > offset) {
 						failures = 0;
 					} else if (!askOffset && ++failures >= ATTEMPTS) {
-						throw new IOException("O envio do mundo não avança. Tente de novo.");
+						throw new IOException(Lang.get("selfhostworlds.drive.upload_stuck"));
 					}
 					offset = stored;
 					askOffset = false;
@@ -264,7 +265,7 @@ public final class DriveClient implements RemoteStore {
 					}
 				}
 				if (!remote.md5().isEmpty() && !remote.md5().equals(md5(target))) {
-					throw new IOException("O mundo baixado veio corrompido.");
+					throw new IOException(Lang.get("selfhostworlds.drive.download_corrupted"));
 				}
 				return;
 			} catch (DriveException e) {
@@ -330,15 +331,15 @@ public final class DriveClient implements RemoteStore {
 	private static DriveException error(int status, String body) {
 		String message;
 		if (body.contains("storageQuotaExceeded")) {
-			message = "Seu Google Drive está cheio. Libere espaço e tente de novo.";
+			message = Lang.get("selfhostworlds.drive.full");
 		} else if (body.contains("accessNotConfigured") || body.contains("SERVICE_DISABLED")) {
-			message = "A Google Drive API não está ativada no projeto do Google Cloud.";
+			message = Lang.get("selfhostworlds.drive.api_disabled");
 		} else if (status == 401) {
-			message = "Seu login do Google expirou. Clique em \"Conta Google\" e entre de novo.";
+			message = Lang.get("selfhostworlds.login.expired");
 		} else if (status == 403 || status == 404) {
-			message = "Sua conta Google não tem acesso a este mundo. Peça ao dono para convidar o seu e-mail.";
+			message = Lang.get("selfhostworlds.drive.no_access");
 		} else {
-			message = "O Google Drive respondeu com erro " + status + ".";
+			message = Lang.get("selfhostworlds.drive.error", status);
 		}
 		return new DriveException(status, message);
 	}

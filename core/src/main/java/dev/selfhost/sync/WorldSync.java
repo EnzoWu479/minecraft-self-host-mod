@@ -3,6 +3,7 @@ package dev.selfhost.sync;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import dev.selfhost.Lang;
 import dev.selfhost.drive.DriveException;
 import dev.selfhost.drive.RemoteFile;
 import dev.selfhost.drive.RemoteStore;
@@ -60,8 +61,7 @@ public final class WorldSync {
 	/** Somebody else uploaded a newer world; the local copy was kept aside. */
 	public static final class ConflictException extends IOException {
 		ConflictException(Path copy) {
-			super("Outra pessoa enviou uma versão mais nova deste mundo. O seu progresso não foi enviado, "
-					+ "mas ficou guardado no Um jogador como \"" + copy.getFileName() + "\".");
+			super(Lang.get("selfhostworlds.sync.conflict", copy.getFileName()));
 		}
 	}
 
@@ -142,24 +142,22 @@ public final class WorldSync {
 			return null;
 		}
 		if (latest == null) {
-			throw new IOException("Este mundo ainda não foi enviado ao Drive. Peça a quem o criou para abrir o mod e enviar.");
+			throw new IOException(Lang.get("selfhostworlds.sync.never_sent"));
 		}
 		if (number(latest.prop("dv")) > me.dataVersion()) {
-			throw new IOException("Este mundo foi salvo no Minecraft " + latest.prop("mc") + " e você está no "
-					+ me.version() + ". Atualize o jogo para abrir.");
+			throw new IOException(Lang.get("selfhostworlds.sync.newer_game", latest.prop("mc"), me.version()));
 		}
 
 		Path archive = Files.createTempFile(local.tempDir(), "download", ".zip");
 		Path extracted = Files.createTempDirectory(local.tempDir(), "world");
 		try {
-			remote.download(latest, archive, f -> progress.update("Baixando o mundo…", f));
-			progress.update("Preparando o mundo…", -1);
+			remote.download(latest, archive, f -> progress.update(Lang.get("selfhostworlds.sync.downloading"), f));
+			progress.update(Lang.get("selfhostworlds.sync.preparing"), -1);
 			WorldArchive.unzip(archive, extracted);
 
 			String notice = null;
 			if (entry.dirty && WorldArchive.isWorld(world)) {
-				notice = "O mundo do Drive é mais novo. Seu progresso não enviado ficou no Um jogador como \""
-						+ setAside(entry).getFileName() + "\".";
+				notice = Lang.get("selfhostworlds.sync.set_aside", setAside(entry).getFileName());
 			}
 			WorldArchive.delete(world);
 			Files.move(extracted, world);
@@ -193,7 +191,7 @@ public final class WorldSync {
 	public void upload(WorldEntry entry, Lease lease, Progress progress) throws IOException, InterruptedException {
 		Path archive = Files.createTempFile(local.tempDir(), "upload", ".zip");
 		try {
-			progress.update("Criando o backup…", -1);
+			progress.update(Lang.get("selfhostworlds.sync.backup"), -1);
 			WorldArchive.zip(local.worldDir(entry), archive);
 			backup(entry, archive); // before touching the network, so it exists even when offline
 			String uploadId = UUID.randomUUID().toString();
@@ -213,7 +211,7 @@ public final class WorldSync {
 	}
 
 	private void upload(WorldEntry entry, Lease lease, Path archive, String uploadId, Progress progress) throws IOException, InterruptedException {
-		progress.update("Conferindo o Drive…", -1);
+		progress.update(Lang.get("selfhostworlds.sync.checking"), -1);
 		remote.updateProperties(lease.id(), Map.of("state", Lease.SAVING));
 		RemoteFile latest = latest(remote.list(entry.folderId));
 
@@ -236,7 +234,7 @@ public final class WorldSync {
 		RemoteFile uploaded = remote.upload(entry.folderId, "mundo-%05d.zip".formatted(generation), archive, Map.of(
 				"shw", "world", "gen", Long.toString(generation), "host", me.name(), "upload", uploadId,
 				"mc", me.version(), "dv", Integer.toString(me.dataVersion())),
-				f -> progress.update("Enviando o mundo ao Drive…", f));
+				f -> progress.update(Lang.get("selfhostworlds.sync.uploading"), f));
 		markUploaded(entry, uploaded, generation);
 	}
 
@@ -262,7 +260,7 @@ public final class WorldSync {
 					throw e;
 				}
 				LOGGER.warn("Attempt failed, retry {} of {}", retry, RETRIES, e);
-				progress.update("Falhou. Tentando de novo (" + retry + " de " + RETRIES + ")…", -1);
+				progress.update(Lang.get("selfhostworlds.sync.retrying", retry, RETRIES), -1);
 				Thread.sleep(settle.multipliedBy(1L << (retry - 1))); // 4, 8 and 16 seconds in the game
 			}
 		}
@@ -327,7 +325,7 @@ public final class WorldSync {
 	}
 
 	private Path setAside(WorldEntry entry) throws IOException {
-		String base = safeName(entry) + " (não enviado)";
+		String base = Lang.get("selfhostworlds.sync.unsent_copy", safeName(entry));
 		Path target = conflictDir.resolve(base);
 		for (int i = 2; Files.exists(target); i++) {
 			target = conflictDir.resolve(base + " " + i);

@@ -1,6 +1,7 @@
 package dev.selfhost.ui;
 
 import dev.selfhost.HostSession;
+import dev.selfhost.Lang;
 import dev.selfhost.Services;
 import dev.selfhost.drive.DriveClient;
 import dev.selfhost.drive.DriveException;
@@ -24,6 +25,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelStorageException;
 import net.minecraft.world.level.storage.LevelSummary;
@@ -60,10 +62,12 @@ public class SelfHostScreen extends ModScreen {
 	private record Upgrade(String from) implements Outcome {
 	}
 
-	private record Account(String text, int color, String detail) {
+	private record Account(Component text, int color, Component detail) {
 	}
 
-	private static final Account CHECKING = new Account("Google: verificando…", 0xFFAAAAAA, null);
+	private static final Account CHECKING = new Account(Component.translatable("selfhostworlds.account.checking"), 0xFFAAAAAA, null);
+	private static final Account SIGNED_OUT = new Account(Component.translatable("selfhostworlds.account.disconnected"), 0xFFFF5555,
+			Component.translatable("selfhostworlds.account.disconnected.tooltip"));
 	private static volatile Account account = CHECKING;
 	/** Credential whose login needs attention, or null when all is well. */
 	private static volatile String brokenClient;
@@ -84,7 +88,7 @@ public class SelfHostScreen extends ModScreen {
 	protected void init() {
 		addRenderableWidget(new WorldList(minecraft, width, height - HEADER - FOOTER, HEADER, store.worlds(), this::describe,
 				new WorldList.Actions(w -> play(w, false, false), this::send, this::invite, this::remove)));
-		accountButton = addRenderableWidget(button("Conta Google", 8, 18, 84, this::account));
+		accountButton = addRenderableWidget(button(Component.translatable("selfhostworlds.account.title"), 8, 18, 84, this::account));
 
 		int row = Math.min(width - 16, 384);
 		int share = row * 128 / 304;
@@ -92,21 +96,21 @@ public class SelfHostScreen extends ModScreen {
 		int update = row * 54 / 304;
 		int x = (width - row) / 2;
 		int y = height - 26;
-		addRenderableWidget(button("Compartilhar mundo", x, y, share, this::share));
-		addRenderableWidget(button("Usar convite", x += share + 4, y, join, this::enterCode));
-		refresh = addRenderableWidget(button("Atualizar", x += join + 4, y, update, this::refresh));
+		addRenderableWidget(button(Component.translatable("selfhostworlds.list.share"), x, y, share, this::share));
+		addRenderableWidget(button(Component.translatable("selfhostworlds.join.title"), x += share + 4, y, join, this::enterCode));
+		refresh = addRenderableWidget(button(Component.translatable("selfhostworlds.list.refresh"), x += join + 4, y, update, this::refresh));
 		x += update + 4;
-		addRenderableWidget(button("Voltar", x, y, (width + row) / 2 - x, this::onClose));
+		addRenderableWidget(button(CommonComponents.GUI_BACK, x, y, (width + row) / 2 - x, this::onClose));
 		ticks = 0;
 	}
 
-	private static Button button(String text, int x, int y, int width, Runnable action) {
-		return Button.builder(Component.literal(text), b -> action.run()).bounds(x, y, width, 20).build();
+	private static Button button(Component text, int x, int y, int width, Runnable action) {
+		return Button.builder(text, b -> action.run()).bounds(x, y, width, 20).build();
 	}
 
 	private Component describe(WorldEntry entry) {
-		Component status = STATUS.getOrDefault(entry.folderId, Component.literal("Verificando…"));
-		return entry.dirty ? Component.literal("Progresso não enviado · ").withStyle(ChatFormatting.GOLD).append(status) : status;
+		Component status = STATUS.getOrDefault(entry.folderId, Component.translatable("selfhostworlds.status.checking"));
+		return entry.dirty ? Component.translatable("selfhostworlds.status.unsent").withStyle(ChatFormatting.GOLD).append(" · ").append(status) : status;
 	}
 
 	private void refresh() {
@@ -133,8 +137,8 @@ public class SelfHostScreen extends ModScreen {
 			});
 		}
 		refresh.active = !refreshing;
-		String detail = account.detail();
-		accountButton.setTooltip(detail == null ? null : Tooltip.create(Component.literal(detail)));
+		Component detail = account.detail();
+		accountButton.setTooltip(detail == null ? null : Tooltip.create(detail));
 	}
 
 	/** Every credential in use, id to secret: this player's own first, then those that came with invites. */
@@ -153,7 +157,7 @@ public class SelfHostScreen extends ModScreen {
 			String id = credential.getKey();
 			if (store.refreshToken(id) == null) {
 				brokenClient = id;
-				account = new Account("Google: desconectado", 0xFFFF5555, "Clique para entrar com sua conta Google.");
+				account = SIGNED_OUT;
 				return;
 			}
 			try {
@@ -162,14 +166,16 @@ public class SelfHostScreen extends ModScreen {
 				Services.LOGGER.warn("Could not check the Google account", e);
 				boolean expired = e instanceof DriveException drive && drive.status() == 401;
 				brokenClient = expired ? id : null;
-				account = expired ? new Account("Google: login expirado", 0xFFFF5555, "Clique para entrar de novo.")
-						: new Account("Google: sem conexão", 0xFFFFAA00, "Não consegui falar com o Google agora.");
+				account = expired ? new Account(Component.translatable("selfhostworlds.account.expired"), 0xFFFF5555,
+						Component.translatable("selfhostworlds.account.expired.tooltip"))
+						: new Account(Component.translatable("selfhostworlds.account.offline"), 0xFFFFAA00,
+						Component.translatable("selfhostworlds.account.offline.tooltip"));
 				return;
 			}
 		}
 		brokenClient = null;
-		account = emails.isEmpty() ? new Account("Google: desconectado", 0xFFFF5555, "Clique para entrar com sua conta Google.")
-				: new Account("Google: conectado", 0xFF55FF55, String.join("\n", emails));
+		account = emails.isEmpty() ? SIGNED_OUT
+				: new Account(Component.translatable("selfhostworlds.account.connected"), 0xFF55FF55, Component.literal(String.join("\n", emails)));
 	}
 
 	private static Component status(WorldEntry entry) throws InterruptedException {
@@ -177,16 +183,17 @@ public class SelfHostScreen extends ModScreen {
 			WorldSync.Status status = Services.sync(entry).inspect(entry);
 			String host = status.lease() == null ? "" : status.lease().host();
 			return switch (status.availability()) {
-				case FREE -> Component.literal("Ninguém jogando");
-				case STARTING -> Component.literal(host + " está abrindo o mundo…").withStyle(ChatFormatting.YELLOW);
-				case ONLINE -> Component.literal(host + " está jogando").withStyle(ChatFormatting.GREEN);
-				case SAVING -> Component.literal(host + " está salvando o mundo…").withStyle(ChatFormatting.YELLOW);
-				case STALE -> Component.literal(host + " caiu sem enviar o progresso").withStyle(ChatFormatting.GOLD);
+				case FREE -> Component.translatable("selfhostworlds.status.free");
+				case STARTING -> Component.translatable("selfhostworlds.status.starting", host).withStyle(ChatFormatting.YELLOW);
+				case ONLINE -> Component.translatable("selfhostworlds.status.online", host).withStyle(ChatFormatting.GREEN);
+				case SAVING -> Component.translatable("selfhostworlds.status.saving", host).withStyle(ChatFormatting.YELLOW);
+				case STALE -> Component.translatable("selfhostworlds.status.stale", host).withStyle(ChatFormatting.GOLD);
 			};
 		} catch (IOException | RuntimeException e) {
 			Services.LOGGER.warn("Could not read the status of {}", entry.name, e);
 			String text = e.getMessage();
-			return Component.literal(text != null && text.contains(" ") ? text : "Sem conexão com o Google Drive").withStyle(ChatFormatting.RED);
+			return (text != null && text.contains(" ") ? Component.literal(text)
+					: Component.translatable("selfhostworlds.status.no_connection")).withStyle(ChatFormatting.RED);
 		}
 	}
 
@@ -195,7 +202,7 @@ public class SelfHostScreen extends ModScreen {
 	}
 
 	private void play(WorldEntry entry, boolean ignoreUnsent, boolean allowUpgrade) {
-		run("Abrindo \"" + entry.name + "\"", progress -> findOrHost(entry, ignoreUnsent, allowUpgrade, progress), outcome -> {
+		run(Lang.get("selfhostworlds.play.title", entry.name), progress -> findOrHost(entry, ignoreUnsent, allowUpgrade, progress), outcome -> {
 			switch (outcome) {
 				case Join join -> ConnectScreen.startConnecting(this, minecraft, ServerAddress.parseString(join.address()),
 						new ServerData(entry.name, join.address(), ServerData.Type.OTHER), false, null);
@@ -206,22 +213,18 @@ public class SelfHostScreen extends ModScreen {
 					} else {
 						Game.show(this);
 					}
-				}, Component.literal(unsent.host() + " tem progresso não enviado"),
-						Component.literal("O jogo ou a internet de " + unsent.host() + " caiu antes de enviar o mundo. O melhor é pedir para "
-								+ unsent.host() + " abrir o mod e clicar em \"Enviar progresso\".\n\nSe você abrir agora, o mundo volta "
-								+ "para a última versão enviada, e o progresso de " + unsent.host() + " ficará só numa cópia no PC dessa pessoa."),
-						Component.literal("Abrir mesmo assim"), Component.literal("Esperar")));
+				}, Component.translatable("selfhostworlds.unsent.title", unsent.host()),
+						Component.translatable("selfhostworlds.unsent.text", unsent.host()),
+						Component.translatable("selfhostworlds.unsent.open"), Component.translatable("selfhostworlds.unsent.wait")));
 				case Upgrade upgrade -> Game.show(new ConfirmScreen(yes -> {
 					if (yes) {
 						play(entry, ignoreUnsent, true);
 					} else {
 						Game.show(this);
 					}
-				}, Component.literal("Converter o mundo para o Minecraft " + Game.version() + "?"),
-						Component.literal("Este mundo é do Minecraft " + upgrade.from() + ". Se você abrir agora, ele será convertido para o "
-								+ Game.version() + ", e quem joga na versão antiga não conseguirá mais entrar.\n\nSe o grupo ainda usa o "
-								+ upgrade.from() + ", volte e abra o jogo nessa versão."),
-						Component.literal("Converter e abrir"), Component.literal("Voltar")));
+				}, Component.translatable("selfhostworlds.upgrade.title", Game.version()),
+						Component.translatable("selfhostworlds.upgrade.text", upgrade.from(), Game.version()),
+						Component.translatable("selfhostworlds.upgrade.open"), CommonComponents.GUI_BACK));
 			}
 		});
 	}
@@ -232,26 +235,25 @@ public class SelfHostScreen extends ModScreen {
 		int unreachable = 0;
 
 		while (true) {
-			progress.update("Vendo se alguém está jogando…", -1);
+			progress.update(Lang.get("selfhostworlds.play.looking"), -1);
 			WorldSync.Status status = sync.inspect(entry);
 			Lease lease = status.lease();
 			String older = allowUpgrade ? null : sync.olderVersion(status);
 
 			switch (status.availability()) {
 				case ONLINE -> {
-					progress.update("Conectando a " + lease.host() + "…", -1);
+					progress.update(Lang.get("selfhostworlds.play.connecting", lease.host()), -1);
 					String address = LanAddresses.firstReachable(lease.addresses(), lease.port());
 					if (address != null) {
 						return new Join(lease.host(), address + ":" + lease.port());
 					}
 					if (++unreachable >= 3) {
-						throw new IOException(lease.host() + " está jogando, mas seu PC não consegue se conectar.\n\n"
-								+ (LanAddresses.hasRadmin() ? "Confira se vocês estão na mesma rede do Radmin VPN e se o Firewall do Windows de "
-								+ lease.host() + " permite o Java." : "O Radmin VPN não está ligado neste PC. Ligue e tente de novo."));
+						throw new IOException(Lang.get(LanAddresses.hasRadmin() ? "selfhostworlds.play.unreachable.network"
+								: "selfhostworlds.play.unreachable.radmin", lease.host()));
 					}
 				}
-				case STARTING -> progress.update(lease.host() + " está abrindo o mundo. Você entra assim que estiver pronto…", -1);
-				case SAVING -> progress.update(lease.host() + " está salvando o mundo. Aguarde…", -1);
+				case STARTING -> progress.update(Lang.get("selfhostworlds.play.wait_starting", lease.host()), -1);
+				case SAVING -> progress.update(Lang.get("selfhostworlds.play.wait_saving", lease.host()), -1);
 				case STALE -> {
 					if (!ignoreUnsent) {
 						return new Unsent(lease.host());
@@ -279,7 +281,7 @@ public class SelfHostScreen extends ModScreen {
 	}
 
 	private static Host host(WorldEntry entry, WorldSync sync, Progress progress) throws IOException, InterruptedException {
-		progress.update("Ninguém jogando. Reservando o mundo para você…", -1);
+		progress.update(Lang.get("selfhostworlds.play.reserving"), -1);
 		Lease lease = sync.acquire(entry);
 		if (lease == null) {
 			return null;
@@ -318,7 +320,7 @@ public class SelfHostScreen extends ModScreen {
 	}
 
 	private void send(WorldEntry entry) {
-		run("Enviando \"" + entry.name + "\"", progress -> {
+		run(Lang.get("selfhostworlds.send.title", entry.name), progress -> {
 			uploadNow(entry, progress);
 			return null;
 		}, done -> Game.show(this));
@@ -326,11 +328,11 @@ public class SelfHostScreen extends ModScreen {
 
 	private static void uploadNow(WorldEntry entry, Progress progress) throws IOException, InterruptedException {
 		WorldSync sync = Services.sync(entry);
-		progress.update("Reservando o mundo…", -1);
+		progress.update(Lang.get("selfhostworlds.send.reserving"), -1);
 		Lease lease = sync.withRetries(progress, () ->
 				sync.inspect(entry).availability() == WorldSync.Availability.FREE ? sync.acquire(entry) : null);
 		if (lease == null) {
-			throw new IOException("Outra pessoa está com o mundo aberto ou tem progresso não enviado. Tente de novo depois.");
+			throw new IOException(Lang.get("selfhostworlds.send.busy"));
 		}
 		Thread keeper = keepAlive(sync, lease);
 		try {
@@ -360,17 +362,17 @@ public class SelfHostScreen extends ModScreen {
 		UUID account = minecraft.getUser().getProfileId();
 		UUID shared = UUIDUtil.createOfflinePlayerUUID(minecraft.getUser().getName());
 
-		run("Compartilhando \"" + world.getLevelName() + "\"", progress -> {
+		run(Lang.get("selfhostworlds.share.title", world.getLevelName()), progress -> {
 			WorldEntry entry = new WorldEntry();
 			entry.name = world.getLevelName();
 			entry.clientId = store.ownClientId();
 			entry.clientSecret = store.ownClientSecret();
-			progress.update("Criando a pasta no Drive…", -1);
+			progress.update(Lang.get("selfhostworlds.share.folder"), -1);
 			entry.id = WorldSync.newId();
 			DriveClient drive = Services.drive(entry.clientId, entry.clientSecret);
 			entry.folderId = drive.createFolder(drive.mainFolder(), entry.id, Map.of("shw", "folder"));
 
-			progress.update("Copiando o mundo…", -1);
+			progress.update(Lang.get("selfhostworlds.share.copying"), -1);
 			Path copy = store.worldDir(entry);
 			try {
 				WorldArchive.copy(source, copy);
@@ -380,7 +382,7 @@ public class SelfHostScreen extends ModScreen {
 				throw e;
 			}
 			entry.dirty = true;
-			store.add(entry); // from here on a failed upload can be retried with "Enviar progresso"
+			store.add(entry); // from here on a failed upload can be retried with "Send progress"
 			uploadNow(entry, progress);
 			return entry;
 		}, this::invite);
@@ -388,11 +390,10 @@ public class SelfHostScreen extends ModScreen {
 
 	private void invite(WorldEntry entry) {
 		minecraft.keyboardHandler.setClipboard(InviteCode.encode(entry));
-		Game.show(new FormScreen(this, "Convidar para \"" + entry.name + "\"",
-				"O código de convite já foi copiado: mande para o seu amigo.\n\nDigite também o e-mail da conta Google dele, "
-						+ "para liberar o acesso ao mundo no Drive.",
-				List.of(new FormScreen.Field("E-mail Google do amigo", "")), "Liberar acesso", values ->
-				run("Convidando", progress -> {
+		Game.show(new FormScreen(this, Lang.get("selfhostworlds.invite.title", entry.name),
+				Lang.get("selfhostworlds.invite.help"),
+				List.of(new FormScreen.Field(Lang.get("selfhostworlds.invite.email"), "")), Lang.get("selfhostworlds.invite.confirm"), values ->
+				run(Lang.get("selfhostworlds.invite.working"), progress -> {
 					DriveClient drive = Services.drive(entry.clientId, entry.clientSecret);
 					drive.share(entry.folderId, values.getFirst());
 					return null;
@@ -400,24 +401,23 @@ public class SelfHostScreen extends ModScreen {
 	}
 
 	private void enterCode() {
-		Game.show(new FormScreen(this, "Usar convite",
-				"Cole o código que seu amigo mandou (Ctrl+V). O navegador vai abrir para você entrar com a conta Google que ele convidou.",
-				List.of(new FormScreen.Field("Código de convite", "")), "Entrar", values -> {
+		Game.show(new FormScreen(this, Lang.get("selfhostworlds.join.title"),
+				Lang.get("selfhostworlds.join.help"),
+				List.of(new FormScreen.Field(Lang.get("selfhostworlds.join.code"), "")), Lang.get("selfhostworlds.join.confirm"), values -> {
 			WorldEntry entry = InviteCode.decode(values.getFirst());
 			if (entry == null) {
-				BusyScreen.showError(Game.screen(), new IOException("Esse código de convite não é válido. Copie de novo, inteiro."));
+				BusyScreen.showError(Game.screen(), new IOException(Lang.get("selfhostworlds.join.invalid")));
 				return;
 			}
-			run("Entrando em \"" + entry.name + "\"", progress -> {
+			run(Lang.get("selfhostworlds.join.working", entry.name), progress -> {
 				if (store.refreshToken(entry.clientId) == null) {
-					progress.update("Entre com sua conta Google no navegador…", -1);
+					progress.update(Lang.get("selfhostworlds.account.browser"), -1);
 					Services.login(entry.clientId, entry.clientSecret);
 				}
-				progress.update("Conferindo o acesso…", -1);
+				progress.update(Lang.get("selfhostworlds.join.checking"), -1);
 				if (Services.sync(entry).inspect(entry).latest() == null) {
 					// Drive answers an empty list, not an error, for folders this account cannot see.
-					throw new IOException("Sua conta Google não vê este mundo. Peça ao dono para liberar o seu e-mail em \"Convidar\". "
-							+ "Se você entrou com a conta errada, troque em \"Conta Google\".");
+					throw new IOException(Lang.get("selfhostworlds.join.no_access"));
 				}
 				if (store.worlds().stream().noneMatch(w -> w.folderId.equals(entry.folderId))) {
 					store.add(entry);
@@ -448,11 +448,11 @@ public class SelfHostScreen extends ModScreen {
 	}
 
 	private void credentials(Runnable next) {
-		Game.show(new FormScreen(this, "Conta Google",
-				"Só quem compartilha um mundo precisa preencher isto, uma única vez. O passo a passo para criar a credencial grátis "
-						+ "no Google Cloud está no README do mod.\n\nQuem recebeu um convite deve usar \"Usar convite\".",
-				List.of(new FormScreen.Field("ID do cliente", store.ownClientId()),
-						new FormScreen.Field("Chave secreta do cliente", store.ownClientSecret())), "Entrar com Google", values -> {
+		Game.show(new FormScreen(this, Lang.get("selfhostworlds.account.title"),
+				Lang.get("selfhostworlds.account.help"),
+				List.of(new FormScreen.Field(Lang.get("selfhostworlds.account.client_id"), store.ownClientId()),
+						new FormScreen.Field(Lang.get("selfhostworlds.account.client_secret"), store.ownClientSecret())),
+				Lang.get("selfhostworlds.account.sign_in"), values -> {
 			try {
 				store.setOwnClient(values.get(0), values.get(1));
 			} catch (IOException e) {
@@ -464,8 +464,8 @@ public class SelfHostScreen extends ModScreen {
 	}
 
 	private void login(String clientId, String clientSecret, Runnable next) {
-		run("Conta Google", progress -> {
-			progress.update("Entre com sua conta Google no navegador…", -1);
+		run(Lang.get("selfhostworlds.account.title"), progress -> {
+			progress.update(Lang.get("selfhostworlds.account.browser"), -1);
 			Services.login(clientId, clientSecret);
 			return null;
 		}, done -> {
@@ -486,9 +486,9 @@ public class SelfHostScreen extends ModScreen {
 				}
 			}
 			Game.show(this);
-		}, Component.literal("Remover \"" + entry.name + "\" deste PC?"), Component.literal(entry.dirty
-				? "ATENÇÃO: há progresso que ainda não foi enviado ao Drive. Ele será apagado para sempre."
-				: "O mundo continua no Drive e seus amigos podem continuar jogando.")));
+		}, Component.translatable("selfhostworlds.remove.title", entry.name), Component.translatable(entry.dirty
+				? "selfhostworlds.remove.unsent"
+				: "selfhostworlds.remove.text")));
 	}
 
 	@Override
@@ -496,7 +496,7 @@ public class SelfHostScreen extends ModScreen {
 		canvas.centered(title, width / 2, 24, 0xFFFFFFFF);
 		canvas.text(account.text(), 8, 6, account.color());
 		if (store.worlds().isEmpty()) {
-			canvas.centered("Compartilhe um mundo seu ou use o convite de um amigo.", width / 2, height / 2 - 20, 0xFFAAAAAA);
+			canvas.centered(Component.translatable("selfhostworlds.list.empty"), width / 2, height / 2 - 20, 0xFFAAAAAA);
 		}
 	}
 

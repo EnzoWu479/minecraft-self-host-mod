@@ -159,7 +159,7 @@ public final class HostSession {
 		phase = Phase.ONLINE;
 		int port = isFree(25565) ? 25565 : HttpUtil.getAvailablePort();
 		if (!Game.publish(server, port)) {
-			say(mc, "Não consegui abrir o mundo para a rede. Saia e entre de novo.");
+			say(mc, Lang.get("selfhostworlds.host.publish_failed"));
 			return;
 		}
 		List<String> addresses = LanAddresses.mine();
@@ -168,8 +168,8 @@ public final class HostSession {
 			say(mc, notice);
 		}
 		say(mc, LanAddresses.hasRadmin()
-				? "Mundo aberto para os amigos no Radmin VPN."
-				: "Radmin VPN não encontrado: só quem está na sua rede local consegue entrar.");
+				? Lang.get("selfhostworlds.host.open")
+				: Lang.get("selfhostworlds.host.no_radmin"));
 	}
 
 	private void announce(Minecraft mc, List<String> addresses, int port) {
@@ -177,7 +177,7 @@ public final class HostSession {
 			lease = sync.goOnline(lease, addresses, port);
 		} catch (IOException e) {
 			Services.LOGGER.warn("Could not announce the server, retrying", e);
-			mc.execute(() -> say(mc, "Sem acesso ao Google Drive: os amigos ainda não veem o mundo aberto. Tentando de novo…"));
+			mc.execute(() -> say(mc, Lang.get("selfhostworlds.host.no_drive")));
 			background.schedule(() -> announce(mc, addresses, port), 15, TimeUnit.SECONDS);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
@@ -189,8 +189,7 @@ public final class HostSession {
 			if (!sync.heartbeat(lease) && !warnedTakeover) {
 				warnedTakeover = true;
 				Minecraft mc = Minecraft.getInstance();
-				mc.execute(() -> say(mc, "Outra pessoa abriu este mundo enquanto você estava sem conexão. "
-						+ "Seu progresso será guardado numa cópia separada."));
+				mc.execute(() -> say(mc, Lang.get("selfhostworlds.host.taken_over")));
 			}
 		} catch (IOException e) {
 			Services.LOGGER.warn("Heartbeat failed", e);
@@ -203,7 +202,7 @@ public final class HostSession {
 
 	private void save(Minecraft mc, Screen next) {
 		phase = Phase.SAVING;
-		Game.show(new BusyScreen<>(next, "Salvando \"" + entry.name + "\" no Drive", progress -> {
+		Game.show(new BusyScreen<>(next, Lang.get("selfhostworlds.host.saving", entry.name), progress -> {
 			try {
 				sync.upload(entry, lease, progress);
 			} catch (WorldSync.ConflictException e) {
@@ -211,8 +210,7 @@ public final class HostSession {
 				throw e;
 			} catch (IOException e) {
 				// The lease stays open on purpose: it expires and warns friends that there is unsent progress here.
-				throw new IOException("O mundo NÃO foi enviado, mas está salvo neste PC. Use \"Enviar progresso\" para tentar de novo.\n\n"
-						+ e.getMessage(), e);
+				throw new IOException(Lang.get("selfhostworlds.host.not_sent", e.getMessage()), e);
 			}
 			sync.closeQuietly(lease);
 			return null;

@@ -1,0 +1,159 @@
+{
+  "Metadata": {
+    "title": "Self-Host Worlds: mod de Minecraft para jogar com amigos sem servidor",
+    "description": "Mod Fabric que guarda o mundo do grupo no Google Drive. Quem clicar em Jogar primeiro hospeda, e os outros entram no jogo dessa pessoa."
+  },
+  "LanguageSwitch": {
+    "label": "Idioma"
+  },
+  "Demo": {
+    "label": "Demonstração do mod",
+    "status": {
+      "free": "Ninguém jogando",
+      "opening": "{name} está abrindo o mundo…",
+      "online": "{name} está jogando",
+      "saving": "{name} está salvando o mundo…"
+    },
+    "host": {
+      "opening": "Abrindo",
+      "online": "Hospedando",
+      "saving": "Salvando"
+    },
+    "guest": {
+      "out": "Fora do jogo",
+      "waiting": "Esperando",
+      "playing": "No jogo de {host}"
+    },
+    "play": "Jogar",
+    "leave": "Sair",
+    "playAs": "Jogar como {name}",
+    "leaveAs": "Sair como {name}",
+    "hint": "Teste aqui: clique em Jogar com um dos amigos, entre com outro e depois saia."
+  },
+  "Releases": {
+    "download": "Baixar",
+    "downloadFile": "Baixar {file}",
+    "failed": "Não foi possível carregar as versões agora.",
+    "loading": "Carregando as versões…",
+    "github": "Ver downloads no GitHub",
+    "published": "Publicada em {date}.",
+    "changes": "Ver o que mudou",
+    "others": "Outras versões do mod",
+    "prerelease": "{name} (teste)"
+  },
+  "Page": {
+    "nav": {
+      "label": "Seções",
+      "how": "Como funciona",
+      "download": "Baixar",
+      "install": "Instalar",
+      "help": "Ajuda"
+    },
+    "hero": {
+      "splash": "Sem servidor pago!",
+      "lead": "Um mod de Minecraft para o grupo dividir o mesmo mundo. Ele fica no Google Drive, e qualquer amigo pode abrir, mesmo quando o dono não está.",
+      "download": "Baixar o mod",
+      "install": "Como instalar"
+    },
+    "how": {
+      "title": "O que acontece quando você clica em Jogar",
+      "intro": "Normalmente o mundo fica no PC de uma pessoa, e o grupo só joga quando ela está online. Com o mod, o botão Jogar resolve quem hospeda.",
+      "free": {
+        "title": "Ninguém está jogando",
+        "text": "O mod baixa a versão mais nova do Drive, abre o mundo no seu PC e libera a entrada dos amigos."
+      },
+      "online": {
+        "title": "Um amigo já está jogando",
+        "text": "Você entra direto no jogo dele pelo Radmin VPN, sem digitar IP."
+      },
+      "busy": {
+        "title": "Alguém está abrindo ou salvando",
+        "text": "Você espera na tela do mod e entra, ou hospeda, assim que der."
+      },
+      "after": "Quando quem hospeda sai, o mundo é enviado ao Drive e os outros são desconectados. Para continuar, basta outra pessoa clicar em Jogar."
+    },
+    "download": {
+      "title": "Baixar",
+      "intro": "Escolha o arquivo da sua versão do Minecraft. O grupo inteiro precisa usar a mesma versão do jogo."
+    },
+    "install": {
+      "title": "Instalar",
+      "intro": "Todo mundo do grupo faz esta parte.",
+      "fabric": {
+        "title": "Instale o Fabric",
+        "text": "Use o <installer>instalador do Fabric</installer> na sua versão do Minecraft, com o Fabric Loader 0.20.1 ou mais novo."
+      },
+      "mods": {
+        "title": "Coloque dois arquivos na pasta mods",
+        "text": "A <api>Fabric API</api> da sua versão e o <jar>jar do Self-Host Worlds</jar>."
+      },
+      "radmin": {
+        "title": "Entrem na mesma rede do Radmin VPN",
+        "text": "Instale o <radmin>Radmin VPN</radmin> e deixe ligado. Crie uma rede com senha, só para os amigos."
+      },
+      "firewall": {
+        "title": "Libere o Java no firewall",
+        "text": "Se o Firewall do Windows perguntar, permita em redes privadas e públicas."
+      }
+    },
+    "enter": {
+      "title": "Entrar no mundo",
+      "intro": "Abra o jogo e clique em Self-Host Worlds no menu inicial.",
+      "invited": {
+        "title": "Recebi um convite",
+        "step1": "Clique em Usar convite.",
+        "step2": "Cole o código que seu amigo mandou.",
+        "step3": "Entre com a conta Google que ele liberou.",
+        "step4": "Clique em Jogar.",
+        "note": "Você não precisa criar nada no Google Cloud."
+      },
+      "sharing": {
+        "title": "Vou compartilhar meu mundo",
+        "step1": "Crie a credencial do Google, uma única vez (passo a passo abaixo).",
+        "step2": "Clique em Compartilhar mundo e escolha um mundo do Um jogador. O original não é alterado.",
+        "step3": "Clique em Convidar e mande ao amigo o código, que já foi copiado.",
+        "step4": "Digite o e-mail Google dele e clique em Liberar acesso."
+      }
+    },
+    "credential": {
+      "title": "Criar a credencial do Google",
+      "step1": "Abra o <console>Google Cloud Console</console> e crie um projeto.",
+      "step2": "Em <b>APIs e serviços > Biblioteca</b>, ative a <b>Google Drive API</b>.",
+      "step3": "Em <b>Google Auth Platform</b>, preencha o nome do app e o e-mail, com público <b>Externo</b>.",
+      "step4": "Em <b>Público-alvo</b>, clique em <b>Publicar app</b>. Se ficar em “Teste”, o login de todos expira a cada 7 dias.",
+      "step5": "Em <b>Clientes</b>, crie um cliente do tipo <b>App para computador</b> e copie o ID do cliente e a chave secreta.",
+      "step6": "No jogo, abra <b>Self-Host Worlds > Compartilhar mundo</b>, cole os dois valores e entre com sua conta.",
+      "note": "O Google vai avisar que o app não foi verificado. É esperado, porque a credencial é sua: clique em <b>Avançado > Acessar</b> e marque a caixa de acesso ao Drive."
+    },
+    "help": {
+      "title": "Se algo der errado",
+      "crash": {
+        "title": "A luz, a internet ou o jogo caiu",
+        "text": "O progresso continua no PC de quem hospedava. Essa pessoa abre o mod e clica em Enviar progresso ou em Jogar. Enquanto isso, os amigos veem um aviso antes de abrir uma versão antiga."
+      },
+      "conflict": {
+        "title": "Duas pessoas ficaram com progresso diferente",
+        "text": "Nada é sobrescrito. Vale a versão que já está no Drive, e a outra vai para o Um jogador com “(não enviado)” no nome."
+      },
+      "backup": {
+        "title": "Quero voltar para um backup",
+        "text": "Quem hospedou tem os 5 backups mais novos em backups/selfhost, dentro da pasta do jogo. Crie uma pasta nova em saves e extraia o zip nela: o mundo aparece no Um jogador. O Drive também guarda pelo menos as 3 versões anteriores."
+      },
+      "version": {
+        "title": "O grupo vai mudar de versão do Minecraft",
+        "text": "Abrir o mundo em uma versão mais nova o converte, e quem ficou na antiga não entra mais. O mod avisa antes. Atualizem todos juntos."
+      }
+    },
+    "warning": {
+      "title": "Antes de jogar, saiba disto",
+      "names": "O servidor abre sem verificar a conta. Quem estiver na mesma rede do Radmin, ou na sua rede local, pode entrar com o nome de outra pessoa. Use uma rede com senha, só com amigos.",
+      "drive": "O login do Google dá ao mod acesso ao seu Drive inteiro.",
+      "login": "Esse login fica no seu PC, em <path></path>. Nunca envie esse arquivo a ninguém."
+    },
+    "footer": {
+      "code": "Código no GitHub",
+      "issues": "Relatar um problema",
+      "legal": "Não é um produto oficial do Minecraft. Não é aprovado nem associado à Mojang ou à Microsoft."
+    }
+  }
+}

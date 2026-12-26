@@ -3,6 +3,7 @@ package dev.selfhost.sync;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import dev.selfhost.Lang;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -46,11 +47,11 @@ public final class LocalStore {
 			try {
 				Data read = GSON.fromJson(Files.readString(file), Data.class);
 				if (read == null) {
-					throw new IOException("Arquivo vazio: " + file);
+					throw new IOException(Lang.get("selfhostworlds.error.config_empty", file));
 				}
 				data = read;
 			} catch (JsonParseException e) {
-				throw new IOException("Arquivo de configuração inválido: " + file, e);
+				throw new IOException(Lang.get("selfhostworlds.error.config_invalid", file), e);
 			}
 		} else {
 			data = new Data();
