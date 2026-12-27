@@ -2,6 +2,7 @@ package dev.selfhost.ui;
 
 import dev.selfhost.HostSession;
 import dev.selfhost.Lang;
+import dev.selfhost.Mail;
 import dev.selfhost.Services;
 import dev.selfhost.drive.DriveClient;
 import dev.selfhost.drive.DriveException;
@@ -46,6 +47,7 @@ public class SelfHostScreen extends ModScreen {
 	private static final int HEADER = 44;
 	private static final int FOOTER = 32;
 	private static final Map<String, Component> STATUS = new ConcurrentHashMap<>();
+	private static final Map<String, Integer> UNREAD = new ConcurrentHashMap<>();
 
 	private sealed interface Outcome {
 	}
@@ -86,8 +88,11 @@ public class SelfHostScreen extends ModScreen {
 
 	@Override
 	protected void init() {
+		Mail.join(null);
 		addRenderableWidget(new WorldList(minecraft, width, height - HEADER - FOOTER, HEADER, store.worlds(), this::describe,
-				new WorldList.Actions(w -> play(w, false, false), this::send, this::invite, this::remove)));
+				w -> UNREAD.getOrDefault(w.folderId, 0),
+				new WorldList.Actions(w -> play(w, false, false), this::send, this::invite, this::remove,
+						w -> MessagesScreen.open(this, w))));
 		accountButton = addRenderableWidget(button(Component.translatable("selfhostworlds.account.title"), 8, 18, 84, this::account));
 
 		int row = Math.min(width - 16, 384);
@@ -128,6 +133,7 @@ public class SelfHostScreen extends ModScreen {
 					checkAccount();
 					for (WorldEntry entry : store.worlds()) {
 						STATUS.put(entry.folderId, status(entry));
+						countUnread(entry);
 					}
 				} catch (InterruptedException e) {
 					Thread.currentThread().interrupt();
@@ -197,6 +203,14 @@ public class SelfHostScreen extends ModScreen {
 		}
 	}
 
+	private static void countUnread(WorldEntry entry) throws InterruptedException {
+		try {
+			UNREAD.put(entry.folderId, Services.mailbox(entry).unread(entry).size());
+		} catch (IOException | RuntimeException e) {
+			Services.LOGGER.warn("Could not check the messages of {}", entry.name, e); // the status already shows the problem
+		}
+	}
+
 	private <T> void run(String title, BusyScreen.Work<T> work, java.util.function.Consumer<T> onDone) {
 		Game.show(new BusyScreen<>(this, title, work, onDone));
 	}
@@ -204,8 +218,11 @@ public class SelfHostScreen extends ModScreen {
 	private void play(WorldEntry entry, boolean ignoreUnsent, boolean allowUpgrade) {
 		run(Lang.get("selfhostworlds.play.title", entry.name), progress -> findOrHost(entry, ignoreUnsent, allowUpgrade, progress), outcome -> {
 			switch (outcome) {
-				case Join join -> ConnectScreen.startConnecting(this, minecraft, ServerAddress.parseString(join.address()),
-						new ServerData(entry.name, join.address(), ServerData.Type.OTHER), false, null);
+				case Join join -> {
+					Mail.join(entry);
+					ConnectScreen.startConnecting(this, minecraft, ServerAddress.parseString(join.address()),
+							new ServerData(entry.name, join.address(), ServerData.Type.OTHER), false, null);
+				}
 				case Host host -> HostSession.open(entry, host.sync(), host.lease(), host.notice());
 				case Unsent unsent -> Game.show(new ConfirmScreen(yes -> {
 					if (yes) {

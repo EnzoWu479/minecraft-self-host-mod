@@ -3,11 +3,14 @@ package dev.selfhost.test;
 import dev.selfhost.Lang;
 import dev.selfhost.mc.Game;
 import dev.selfhost.ui.FormScreen;
+import dev.selfhost.ui.MessagesScreen;
 import dev.selfhost.ui.SelfHostScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -21,7 +24,7 @@ import java.util.function.Predicate;
 
 /**
  * Two real games against a fake Drive: Ana shares and hosts, Bia joins, Ana leaves, Bia hosts, Ana joins,
- * and Bia quits the whole game. Everyone must keep their own inventory throughout.
+ * and Bia quits the whole game. Meanwhile they leave each other messages. Everyone must keep their own inventory throughout.
  */
 final class TwoPlayersTest {
 	private static final Path SIGNALS = Path.of(System.getProperty("selfhost.dir")).resolveSibling("signals");
@@ -76,6 +79,19 @@ final class TwoPlayersTest {
 		signal("ana-left");
 
 		await("bia-online");
+		click(Lang.get("selfhostworlds.messages.count", 1));
+		until("messages", mc -> Game.screen() instanceof MessagesScreen);
+		game.screenshot("7-messages");
+		click(Lang.get("selfhostworlds.messages.read"));
+		game.waitTicks(5);
+		game.screenshot("8-message");
+		click(Lang.get("selfhostworlds.messages.reply"));
+		fill(Lang.get("selfhostworlds.messages.text"), "Obrigada!");
+		game.screenshot("9-reply");
+		click(Lang.get("selfhostworlds.messages.send"));
+		until("sent", mc -> Game.screen() instanceof MessagesScreen);
+		game.screenshot("10-sent");
+		click(Lang.get("gui.back"));
 		play();
 		until("joined Bia", mc -> mc.player != null && mc.getSingleplayerServer() == null);
 		until("own inventory as guest", mc -> count(mc, Items.DIAMOND) == 7);
@@ -102,12 +118,28 @@ final class TwoPlayersTest {
 		game.waitTicks(5);
 		click("Self-Host Worlds");
 		game.waitTicks(5);
+		// Nobody is playing now, and Ana only sees this later.
+		click(Lang.get("selfhostworlds.messages.title"));
+		click(Lang.get("selfhostworlds.messages.write"));
+		fill(Lang.get("selfhostworlds.messages.recipient"), "Ana");
+		fill(Lang.get("selfhostworlds.messages.text"), "Deixei ferro no baú perto da ponte. ".repeat(8).strip());
+		click(Lang.get("selfhostworlds.messages.send"));
+		until("sent", mc -> Game.screen() instanceof MessagesScreen);
+		click(Lang.get("gui.back"));
 		play();
 		until("hosting", mc -> mc.getSingleplayerServer() != null && mc.getSingleplayerServer().isPublished());
 		check(count(Items.EMERALD) == 3 && count(Items.DIAMOND) == 0, "Bia hosts with her own inventory, not Ana's");
 		signal("bia-online");
 		await("ana-joined");
+		String notice = Lang.get("selfhostworlds.messages.new", "Ana");
+		until("message notice in the chat", mc -> logged(notice));
 		game.screenshot("2-hosting");
+		game.run(mc -> Game.show(new PauseScreen(true)));
+		game.waitTicks(5);
+		game.screenshot("3-pause");
+		click(Lang.get("selfhostworlds.messages.title"));
+		until("messages while playing", mc -> Game.screen() instanceof MessagesScreen);
+		game.screenshot("4-messages");
 		// Quits the whole game with the world open, which must still upload it before the process ends.
 		game.run(Minecraft::stop);
 		until("process exit", mc -> false);
@@ -131,6 +163,23 @@ final class TwoPlayersTest {
 		Object before = game.get(mc -> Game.screen());
 		game.click(target[0], target[1]);
 		until("reaction to " + text, mc -> Game.screen() != before);
+	}
+
+	private void fill(String label, String text) {
+		until("field " + label, mc -> Game.screen() != null && findButton(Game.screen(), label) instanceof EditBox);
+		game.get(mc -> {
+			((EditBox) findButton(Game.screen(), label)).setValue(text);
+			return null;
+		});
+	}
+
+	/** The game writes the chat to its log. */
+	private static boolean logged(String text) {
+		try {
+			return Files.readString(Path.of("logs/latest.log")).contains(text);
+		} catch (IOException e) {
+			return false;
+		}
 	}
 
 	private void command(String command) {

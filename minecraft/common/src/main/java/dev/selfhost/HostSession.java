@@ -89,6 +89,12 @@ public final class HostSession {
 		return session != null && session.server == server ? session : null;
 	}
 
+	/** The shared world being hosted, or null. */
+	static WorldEntry world() {
+		HostSession session = current;
+		return session == null ? null : session.entry;
+	}
+
 	/** Called while the server is being built, before anyone logs in. */
 	public static void serverCreated(IntegratedServer server, String levelId) {
 		HostSession session = current;
@@ -253,7 +259,7 @@ public final class HostSession {
 		}
 	}
 
-	private static void say(Minecraft mc, String text) {
+	static void say(Minecraft mc, String text) {
 		if (mc.player != null) {
 			mc.player.sendSystemMessage(Component.literal("[Self-Host] " + text));
 		}

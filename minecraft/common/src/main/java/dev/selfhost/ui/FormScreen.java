@@ -15,7 +15,10 @@ import java.util.function.Consumer;
 
 /** Title, explanation, one or two text fields, confirm and back. */
 public class FormScreen extends ModScreen {
-	public record Field(String label, String initial) {
+	public record Field(String label, String initial, int maxLength) {
+		public Field(String label, String initial) {
+			this(label, initial, 4096);
+		}
 	}
 
 	private final Screen parent;
@@ -46,7 +49,7 @@ public class FormScreen extends ModScreen {
 		for (int i = 0; i < boxes.length; i++) {
 			String value = boxes[i] == null ? fields.get(i).initial() : boxes[i].getValue();
 			EditBox box = new EditBox(font, left, fieldsTop + 12 + i * 38, 300, 20, Component.literal(fields.get(i).label()));
-			box.setMaxLength(4096);
+			box.setMaxLength(fields.get(i).maxLength());
 			box.setValue(value);
 			box.setResponder(v -> refresh());
 			boxes[i] = addRenderableWidget(box);
@@ -55,7 +58,8 @@ public class FormScreen extends ModScreen {
 		confirmButton = addRenderableWidget(Button.builder(Component.literal(confirm), b -> onConfirm.accept(values()))
 				.bounds(left, buttons, 148, 20).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, b -> onClose()).bounds(left + 152, buttons, 148, 20).build());
-		setInitialFocus(boxes[0]);
+		// The first one still to fill in, such as the text of a reply.
+		setInitialFocus(java.util.Arrays.stream(boxes).filter(b -> b.getValue().isEmpty()).findFirst().orElse(boxes[0]));
 		refresh();
 	}
 

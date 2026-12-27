@@ -32,7 +32,7 @@ console.log("manifest " + files.find((f) => f.name === "manifest.json")?.id);' |
 curl -s "http://127.0.0.1:$port/api/files/$(sed -n "s/^manifest //p" "$dir"/tree.txt)?alt=media"
 echo
 tree=$(tr -d ' ' < "$dir"/tree.txt | grep -v -e '^manifest' -e '^[0-9a-f]\{32\}$' | sort | tr '\n' ' ')
-expected="backup mundo-00001.zip mundo-00002.zip mundo-00003.zip Self-HostWorlds "
+expected="backup mensagem mensagem mensagens mundo-00001.zip mundo-00002.zip mundo-00003.zip Self-HostWorlds "
 if [ "$(echo $tree | tr ' ' '\n' | sort)" != "$(echo $expected | tr ' ' '\n' | sort)" ]; then
   echo "FAIL: unexpected files on Drive: $tree"; result=1
 fi

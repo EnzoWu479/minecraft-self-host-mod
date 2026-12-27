@@ -47,6 +47,16 @@ O canto superior esquerdo mostra se o Google está conectado; passe o mouse em *
 
 Para tirar o acesso de alguém, remova a pessoa do compartilhamento da pasta do mundo no Drive.
 
+## Mensagens
+
+Cada mundo tem um botão **Mensagens** na lista, com o número de mensagens novas. Dá para deixar um recado para um amigo mesmo sem ninguém jogando: ele recebe quando abrir o mod ou o mundo.
+
+- Clique em **Escrever** e digite o **nome do amigo no Minecraft** e o texto (até 500 letras). Quem enviou vê se a mensagem já foi lida.
+- Dentro do mundo, o chat avisa quando chega mensagem nova (o mod confere a cada minuto). Para ler e responder: **Esc > Mensagens**.
+- **Apagar** remove a mensagem para os dois.
+- As mensagens ficam na pasta do mundo no Drive e não são secretas: quem tem acesso ao mundo consegue encontrá-las.
+- Todos precisam de uma versão do mod que tenha mensagens.
+
 ## Como fica no Drive
 
 ```
@@ -54,7 +64,8 @@ Self-Host Worlds/
 └── 9f2c.../              um mundo; o nome é um hash e só esta pasta é compartilhada
     ├── manifest.json     nome do mundo, versão atual, quem salvou e lista de backups
     ├── mundo-00012.zip   versão atual
-    └── backup/           pelo menos as 3 versões anteriores
+    ├── backup/           pelo menos as 3 versões anteriores
+    └── mensagens/        mensagens entre os jogadores; criada na primeira
 ```
 
 O `manifest.json` serve para consulta: editar não muda o que o mod abre. Mundos criados antes dessa organização são movidos sozinhos na próxima vez que o dono salvar.

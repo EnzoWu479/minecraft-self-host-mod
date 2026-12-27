@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.resources.language.I18n;
@@ -25,9 +26,12 @@ public class SelfHostClient implements ClientModInitializer {
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof TitleScreen) {
 				addTitleButton(screen);
+			} else if (screen instanceof PauseScreen) {
+				Mail.addPauseButton(screen);
 			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(HostSession::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(Mail::tick);
 		ServerLifecycleEvents.SERVER_STARTED.register(HostSession::serverStarted);
 		ServerLifecycleEvents.SERVER_STOPPED.register(HostSession::serverStopped);
 	}

@@ -4,6 +4,7 @@ import dev.selfhost.drive.DriveClient;
 import dev.selfhost.drive.GoogleAuth;
 import dev.selfhost.mc.Game;
 import dev.selfhost.sync.LocalStore;
+import dev.selfhost.sync.Mailbox;
 import dev.selfhost.sync.WorldEntry;
 import dev.selfhost.sync.WorldSync;
 import dev.selfhost.ui.SelfHostScreen;
@@ -79,6 +80,10 @@ public final class Services {
 			store.setRefreshToken(clientId, token);
 			DRIVES.remove(clientId);
 		}
+	}
+
+	public static Mailbox mailbox(WorldEntry entry) throws IOException {
+		return new Mailbox(drive(entry.clientId, entry.clientSecret), Minecraft.getInstance().getUser().getName());
 	}
 
 	public static WorldSync sync(WorldEntry entry) throws IOException {
