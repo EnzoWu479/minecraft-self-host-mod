@@ -1,6 +1,6 @@
 name: Landing page
 
-# scripts/release.ps1 starts this after publishing a release. To publish only the page, use "Run workflow" on GitHub.
+# scripts/release.ps1 starts this after publishing a release, if the page changed. To publish only the page, use "Run workflow" on GitHub.
 on: workflow_dispatch
 
 permissions:

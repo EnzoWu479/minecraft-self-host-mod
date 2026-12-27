@@ -126,7 +126,7 @@ powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -DryRun
 powershell -ExecutionPolicy Bypass -File scripts\release.ps1
 ```
 
-O primeiro comando só compila e mostra o que seria publicado. O segundo compila neste PC, pergunta, atualiza a versão em `gradle.properties`, cria a tag, envia tudo ao GitHub e publica os jars no release. No fim, ele inicia o workflow `pages.yml`, que compila a landing page e a publica no GitHub Pages.
+O primeiro comando só compila e mostra o que seria publicado. O segundo compila neste PC, pergunta, atualiza a versão em `gradle.properties`, cria a tag, envia tudo ao GitHub e publica os jars no release. No fim, se `landing-page/` ou o `pages.yml` mudou desde a última publicação do site, ele inicia o workflow `pages.yml`, que compila a landing page e a publica no GitHub Pages. Sem mudanças, o site fica como está: a lista de versões se atualiza sozinha no navegador.
 
 A versão aumenta sozinha a partir da última tag: `v0.1.0`, `v0.1.1`, `v0.1.2`… Para uma mudança maior, informe a versão: `release.ps1 0.2.0`. Com `-Draft`, o release fica como rascunho e a landing page não é publicada.
 

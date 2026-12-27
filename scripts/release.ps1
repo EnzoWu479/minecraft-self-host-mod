@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-Compila o mod neste PC, cria a tag, publica os jars em um release do GitHub e atualiza a landing page.
+Compila o mod neste PC, cria a tag, publica os jars em um release do GitHub e, se a landing page mudou, atualiza o site.
 
 .DESCRIPTION
 Sem informar a versão, aumenta o último número da última tag: v0.1.0 vira v0.1.1.
@@ -73,6 +73,14 @@ function Get-NextVersion {
 	if (-not $latest) { return '0.1.0' }
 	$number = [version]$latest.Substring(1)
 	return "$($number.Major).$($number.Minor).$($number.Build + 1)"
+}
+
+# Whether HEAD has the same page as the last successful deploy. When in doubt, no: an extra deploy does no harm.
+# The list of releases does not count, because the page refreshes it in the browser.
+function Test-PageUpToDate {
+	$deployed = gh run list --workflow pages.yml --status success --limit 1 --json headSha --jq '.[].headSha'
+	if ($LASTEXITCODE -ne 0 -or -not $deployed) { return $false }
+	return Test-Native { git diff --quiet $deployed HEAD -- landing-page .github/workflows/pages.yml }
 }
 
 function Assert-ReadyToPublish {
@@ -171,6 +179,8 @@ try {
 	# The release is already out, so a problem with the page is only a warning.
 	if ($Draft) {
 		Write-Host 'Rascunho: a landing page não foi publicada.' -ForegroundColor Yellow
+	} elseif (Test-PageUpToDate) {
+		Write-Host 'A landing page não mudou desde a última publicação: nada a publicar nela.' -ForegroundColor Green
 	} elseif (Test-Native { gh workflow run pages.yml --ref $branch }) {
 		Write-Host 'Landing page sendo publicada. Acompanhe com: gh run list --workflow pages.yml' -ForegroundColor Green
 	} else {
