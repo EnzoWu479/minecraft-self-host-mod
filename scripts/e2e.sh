@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs two real Minecraft clients against a fake Google Drive. Needs Node.js.
-# Usage: scripts/e2e.sh <26.4|26.2|1.21.1> [drive port] [extra Gradle arguments]
+# Usage: scripts/e2e.sh <26.4|26.3|26.2|1.21.1> [drive port] [extra Gradle arguments]
 set -u
 cd "$(dirname "$0")/.."
 version=${1:?which Minecraft version?}

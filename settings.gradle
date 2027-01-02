@@ -17,7 +17,7 @@ pluginManagement {
 rootProject.name = 'selfhost-worlds'
 
 include 'core'
-["26.4", "26.2", "1.21.1"].each { version ->
+["26.4", "26.3", "26.2", "1.21.1"].each { version ->
 	include "mc-$version"
 	project(":mc-$version").projectDir = file("minecraft/$version")
 }

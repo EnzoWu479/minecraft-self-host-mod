@@ -1,0 +1,4 @@
+plugins { id 'net.fabricmc.fabric-loom' }
+
+ext.mod = [minecraft: "26.3", range: "~26.3", java: 25, sources: ["modern"], fabricApi: "0.170.0+26.3"]
+apply from: "$rootDir/gradle/modern.gradle"

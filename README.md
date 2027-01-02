@@ -1,6 +1,6 @@
 # Self-Host Worlds
 
-Mod Fabric para **Minecraft 1.21.1, 26.2, 26.4 e 26.4.1** que adiciona o botão **Self-Host Worlds** ao menu inicial.
+Mod Fabric para **Minecraft 1.21.1, 26.2, 26.3, 26.4 e 26.4.1** que adiciona o botão **Self-Host Worlds** ao menu inicial.
 
 O mundo fica guardado no Google Drive. Ao clicar em **Jogar**:
 
@@ -20,6 +20,7 @@ O mod está em português e inglês e segue o idioma escolhido no Minecraft; nos
    | Minecraft | Arquivo |
    |---|---|
    | 26.4 e 26.4.1 | `selfhost-worlds-0.1.0+26.4.jar` |
+   | 26.3 | `selfhost-worlds-0.1.0+26.3.jar` |
    | 26.2 | `selfhost-worlds-0.1.0+26.2.jar` |
    | 1.21.1 | `selfhost-worlds-0.1.0+1.21.1.jar` |
 
